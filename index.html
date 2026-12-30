@@ -2,773 +2,400 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050a07">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="theme-color" content="#030604">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="SD-OPS">
-  <title>admin@saku-dinas:~$</title>
+  <meta name="apple-mobile-web-app-title" content="sd-tty0">
+  <title>admin@saku-dinas: ~</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #050a07;
-      --pane: #0a120e;
-      --pane-2: #0e1812;
-      --line: #1c3326;
-      --line-hi: #2f5e44;
-      --ink: #d4f5df;
-      --ink-2: #86b898;
-      --ink-dim: #4c745b;
+      --bg: #030604;
+      --bar: #070d09;
+      --line: #173021;
       --g: #22c55e;
       --g-hi: #4ade80;
-      --g-glow: rgba(34, 197, 94, 0.14);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.12);
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.12);
+      --g-bright: #86efac;
+      --dim: #466e54;
+      --muted: #78a888;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --cyan: #67e8f9;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
     }
 
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
+    html, body {
       margin: 0;
-      font-family: var(--mono);
+      height: 100%;
       background: var(--bg);
-      color: var(--ink);
+      color: var(--g-hi);
+      font-family: var(--mono);
       font-size: 13.5px;
-      line-height: 1.55;
-      padding-bottom: calc(74px + env(safe-area-inset-bottom));
-      overflow-x: hidden;
-      min-height: 100vh;
+      line-height: 1.5;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
     }
-    /* Ultra-subtle CRT scanline texture */
+
+    /* Subtle CRT scanline + vignette */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.34;
+    }
     body::after {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
-      z-index: 999;
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(0, 0, 0, 0.14) 0px,
-        rgba(0, 0, 0, 0.14) 1px,
-        transparent 1px,
-        transparent 3px
-      );
-      opacity: 0.28;
+      z-index: 89;
+      background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
     }
-    button, a, input, select, textarea { font-family: inherit; -webkit-tap-highlight-color: transparent; }
-    code { color: var(--g-hi); }
 
-    /* Blinking cursor */
-    .cursor {
-      display: inline-block;
-      width: 8px; height: 14px;
-      background: var(--g-hi);
-      vertical-align: -2px;
-      margin-left: 3px;
-      animation: blink 1.05s steps(1) infinite;
+    .shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
     }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
-    /* Top Command Bar */
-    .topbar {
-      height: 52px;
-      background: #070e0a;
+    /* Minimal Window Header */
+    .tty-head {
+      height: 36px;
+      flex-shrink: 0;
+      background: var(--bar);
       border-bottom: 1px solid var(--line);
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-    .topbar-inner {
-      height: 100%;
-      max-width: 1280px;
-      margin: 0 auto;
       padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      font-size: 0.74rem;
+      color: var(--muted);
     }
-    .prompt-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .win-dots { display: none; gap: 6px; flex-shrink: 0; }
-    .win-dots span { width: 10px; height: 10px; border-radius: 50%; }
-    .wd-r { background: #ef4444; } .wd-y { background: #f59e0b; } .wd-g { background: #22c55e; }
-    .prompt {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--g-hi);
+    .head-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dots { display: flex; gap: 6px; flex-shrink: 0; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .d-r { background: #ef4444; } .d-y { background: #f59e0b; } .d-g { background: #22c55e; }
+    .tty-title {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: var(--g-bright);
     }
-    .prompt span { color: var(--ink-2); font-weight: 400; }
-
-    /* Main Workspace */
-    .workspace {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 12px 10px 24px;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* Metric Strip */
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .m-cell {
-      background: var(--pane);
-      border: 1px solid var(--line);
-      padding: 11px 13px;
-      position: relative;
-    }
-    .m-cell::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; width: 3px; height: 100%;
-      background: var(--g);
-      opacity: 0.65;
-    }
-    .m-k {
-      font-size: 0.68rem;
-      color: var(--ink-dim);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .m-v {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--g-hi);
-      margin-top: 3px;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
-    }
-    .m-d { font-size: 0.72rem; color: var(--ink-2); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-    /* Terminal Window Pane */
-    .pane {
-      background: var(--pane);
-      border: 1px solid var(--line);
-      margin-bottom: 12px;
-    }
-    .pane-head {
-      padding: 9px 13px;
-      border-bottom: 1px solid var(--line);
-      background: var(--pane-2);
+    .head-r {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .pane-head h2 {
-      margin: 0;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--g-hi);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-    .pane-head small { font-size: 0.7rem; color: var(--ink-dim); }
-    .pane-body { padding: 13px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px 14px; }
-    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-
-    .callout {
-      border: 1px dashed var(--line-hi);
-      background: rgba(34, 197, 94, 0.05);
-      padding: 10px 12px;
-      font-size: 0.78rem;
-      color: var(--ink-2);
-      margin-bottom: 12px;
-    }
-    .callout strong { color: var(--g-hi); }
-
-    /* Tag Badges */
-    .tag {
-      display: inline-block;
-      padding: 2px 7px;
+      gap: 10px;
+      flex-shrink: 0;
       font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      border: 1px solid currentColor;
-      white-space: nowrap;
+      color: var(--dim);
     }
-    .t-ok { color: var(--g-hi); background: var(--g-glow); }
-    .t-warn { color: var(--amber); background: var(--amber-bg); }
-    .t-err { color: var(--red); background: var(--red-bg); }
-    .t-dim { color: var(--ink-2); border-color: var(--line-hi); }
 
-    /* Command Tiles */
-    .cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .cmd-tile {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      color: var(--ink);
-      padding: 11px 12px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-height: 58px;
+    /* Scrollable Terminal Buffer */
+    .tty-screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      scrollbar-width: thin;
+      scrollbar-color: #1f422d var(--bg);
     }
-    .cmd-tile:hover {
-      border-color: var(--g);
-      background: var(--g-glow);
-      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.25);
-    }
-    .cmd-tile strong { font-size: 0.8rem; color: var(--g-hi); }
-    .cmd-tile span { font-size: 0.7rem; color: var(--ink-dim); }
+    .tty-screen::-webkit-scrollbar { width: 7px; }
+    .tty-screen::-webkit-scrollbar-thumb { background: #1f422d; }
 
-    /* Inputs */
-    label {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--ink-2);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 4px;
-    }
-    input, textarea, select {
-      width: 100%;
-      padding: 9px 11px;
-      background: var(--bg);
-      border: 1px solid var(--line-hi);
+    .line { margin: 0 0 2px; }
+    .ascii {
       color: var(--g-hi);
-      font-size: 16px;
-      min-height: 44px;
-      border-radius: 0;
+      text-shadow: 0 0 12px rgba(74, 222, 128, 0.35);
+      font-size: 11px;
+      line-height: 1.15;
+      margin: 0 0 10px;
+      overflow-x: auto;
+      white-space: pre;
     }
-    input::placeholder, textarea::placeholder { color: var(--ink-dim); }
-    textarea { min-height: 96px; resize: vertical; }
-    input:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: var(--g-hi);
-      box-shadow: 0 0 0 2px var(--g-glow);
-    }
+    .c-dim { color: var(--dim); }
+    .c-muted { color: var(--muted); }
+    .c-hi { color: var(--g-bright); }
+    .c-ok { color: #4ade80; font-weight: 700; }
+    .c-warn { color: var(--amber); font-weight: 700; }
+    .c-err { color: var(--red); font-weight: 700; }
+    .c-cyan { color: var(--cyan); }
+    .c-cmd { color: #dcfce7; font-weight: 600; }
 
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 42px;
-      padding: 8px 13px;
-      border: 1px solid var(--g);
-      background: var(--g-glow);
-      color: var(--g-hi);
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+    .tty-link, .tty-action {
+      color: var(--cyan);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font: inherit;
       cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
+      margin-right: 12px;
     }
-    .btn:hover { background: var(--g); color: #050a07; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-ghost { background: transparent; border-color: var(--line-hi); color: var(--ink-2); }
-    .btn-ghost:hover { border-color: var(--g); color: var(--g-hi); background: var(--g-glow); }
-    .btn-warn { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
-    .btn-warn:hover { background: var(--amber); color: #050a07; }
-    .btn-danger { border-color: var(--red); color: var(--red); background: var(--red-bg); }
-    .btn-danger:hover { background: var(--red); color: #fff; }
-    .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 0.72rem; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tty-action:hover, .tty-link:hover { color: #fff; background: rgba(103, 232, 249, 0.14); }
+    .tty-action.warn { color: var(--amber); }
+    .tty-action.ok { color: var(--g-bright); }
 
-    /* Chips */
-    .chips {
+    .sep { color: var(--dim); user-select: none; }
+
+    /* Mobile-friendly Quick Command Bar */
+    .quickbar {
+      flex-shrink: 0;
+      background: #050a07;
+      border-top: 1px solid var(--line);
+      padding: 6px 10px;
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 8px;
       scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip {
+    .quickbar::-webkit-scrollbar { display: none; }
+    .qcmd {
       flex: 0 0 auto;
-      background: var(--bg);
-      border: 1px solid var(--line-hi);
-      color: var(--ink-2);
-      padding: 6px 10px;
-      min-height: 34px;
-      font-size: 0.73rem;
-      cursor: pointer;
-    }
-    .chip:hover { border-color: var(--g-hi); color: var(--g-hi); background: var(--g-glow); }
-
-    /* Release Rows */
-    .rel-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 13px;
-      border-bottom: 1px solid var(--line);
-    }
-    .rel-row:last-child { border-bottom: 0; }
-    .rel-row:hover { background: rgba(34, 197, 94, 0.04); }
-    .rel-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .rel-tag { font-weight: 700; color: var(--g-hi); font-size: 0.9rem; }
-    .rel-sub { font-size: 0.73rem; color: var(--ink-dim); margin-top: 2px; overflow-wrap: anywhere; }
-    .rel-actions { display: flex; gap: 8px; }
-    .rel-actions .btn { flex: 1; }
-
-    /* Output Blocks */
-    .ai-result { display: none; margin-top: 12px; border-top: 1px dashed var(--line-hi); padding-top: 12px; }
-    .out-k { font-size: 0.7rem; color: var(--amber); letter-spacing: 0.06em; text-transform: uppercase; margin: 10px 0 4px; }
-    .out-k:first-child { margin-top: 0; }
-    .out-v {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      padding: 9px 11px;
-      font-size: 0.8rem;
-      color: var(--ink);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .log-box {
-      background: var(--bg);
-      border: 1px solid var(--line);
-      padding: 10px 11px;
-      font-size: 0.74rem;
-      line-height: 1.65;
-      color: var(--g-hi);
-      max-height: 210px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .strip {
-      display: none;
-      margin-top: 10px;
-      padding: 9px 11px;
-      border: 1px solid var(--line-hi);
-      background: var(--bg);
-      font-size: 0.78rem;
-      overflow-wrap: anywhere;
-    }
-
-    .faq-card {
-      border: 1px solid var(--line);
-      background: var(--bg);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .faq-card strong { display: block; color: var(--g-hi); font-size: 0.82rem; margin-bottom: 4px; }
-    .faq-card p { margin: 0; font-size: 0.78rem; color: var(--ink-2); }
-    .hist-item { padding: 11px 13px; border-bottom: 1px solid var(--line); font-size: 0.8rem; }
-    .hist-item:last-child { border-bottom: 0; }
-    .empty { padding: 22px 13px; text-align: center; color: var(--ink-dim); font-size: 0.78rem; }
-
-    /* Navigation: Mobile Bottom Command Bar */
-    .sidebar {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: #070e0a;
-      border-top: 1px solid var(--line);
-      z-index: 40;
-      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
-    }
-    .sb-head, .sb-foot { display: none; }
-    .nav-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-    .nav-btn {
       background: transparent;
-      border: 1px solid transparent;
-      color: var(--ink-dim);
-      min-height: 46px;
-      padding: 5px 2px;
-      font-size: 0.66rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      min-height: 32px;
       cursor: pointer;
     }
-    .nav-btn .idx { font-size: 0.62rem; opacity: 0.6; }
-    .nav-btn.active { color: var(--g-hi); border-color: var(--line-hi); background: var(--g-glow); }
+    .qcmd:hover, .qcmd:active {
+      border-color: var(--g-hi);
+      color: var(--g-bright);
+      background: rgba(34, 197, 94, 0.12);
+    }
 
-    #toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(76px + env(safe-area-inset-bottom));
-      transform: translateX(-50%);
-      background: #070e0a;
+    /* Live Prompt Input Bar */
+    .prompt-bar {
+      flex-shrink: 0;
+      background: var(--bar);
+      border-top: 1px solid var(--line);
+      padding: 9px 12px calc(9px + env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prompt-label {
+      color: var(--g-hi);
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
+    }
+    .prompt-label span { color: var(--cyan); font-weight: 500; }
+    .prompt-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: #ecfdf5;
+      font: inherit;
+      font-size: 16px;
+      caret-color: var(--g-hi);
+    }
+    .prompt-input::placeholder { color: #2f523c; }
+    .exec-btn {
+      background: transparent;
       border: 1px solid var(--g);
       color: var(--g-hi);
-      padding: 9px 14px;
-      font-size: 0.78rem;
-      max-width: 92vw;
-      display: none;
-      z-index: 90;
-      box-shadow: 0 0 20px rgba(34, 197, 94, 0.25);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      min-height: 34px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
+    .exec-btn:active { background: var(--g); color: #030604; }
 
-    #lock-screen {
+    /* PIN Auth Overlay */
+    #auth-overlay {
       position: fixed;
       inset: 0;
       background: var(--bg);
+      z-index: 120;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      z-index: 120;
     }
-    .lock-card {
+    .auth-box {
       width: 100%;
-      max-width: 360px;
-      background: var(--pane);
+      max-width: 420px;
       border: 1px solid var(--g);
-      padding: 22px;
-      box-shadow: 0 0 36px rgba(34, 197, 94, 0.14);
+      background: var(--bar);
+      padding: 18px;
+      box-shadow: 0 0 32px rgba(34, 197, 94, 0.16);
     }
+    .auth-input {
+      width: 100%;
+      margin-top: 10px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--g-bright);
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 16px;
+      outline: none;
+      letter-spacing: 0.25em;
+    }
+    .auth-input:focus { border-color: var(--g-hi); }
 
-    @media (max-width: 519px) {
-      .btn-row { flex-direction: column; }
-      .btn-row .btn, .btn-row a.btn { width: 100%; }
+    @media (max-width: 520px) {
+      .ascii { font-size: 7.4px; }
+      .prompt-label { font-size: 0.78rem; }
+      .head-r { display: none; }
     }
-    @media (min-width: 640px) {
-      input, textarea, select { font-size: 0.84rem; min-height: 40px; }
-      .win-dots { display: flex; }
-      .cmd-grid { grid-template-columns: repeat(4, 1fr); }
-      .rel-row { flex-direction: row; align-items: center; justify-content: space-between; }
-      .rel-actions .btn { flex: 0 0 auto; }
-    }
-    @media (min-width: 900px) {
-      body { padding-bottom: 24px; padding-left: 236px; }
-      .topbar-inner { padding: 0 22px; }
-      .workspace { padding: 18px 22px 32px; }
-      .metrics { grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
-      .grid-2 { grid-template-columns: 1.3fr 1fr; align-items: start; gap: 14px; }
-      .form-grid { grid-template-columns: repeat(2, 1fr); }
-      .faq-grid { grid-template-columns: repeat(2, 1fr); }
-
-      .sidebar {
-        top: 0; right: auto; bottom: 0; width: 236px;
-        border-top: 0; border-right: 1px solid var(--line);
-        padding: 16px 12px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
-      .sb-head {
-        display: block;
-        border-bottom: 1px solid var(--line);
-        padding-bottom: 14px;
-        margin-bottom: 12px;
-      }
-      .sb-ascii { color: var(--g-hi); font-weight: 700; font-size: 0.88rem; letter-spacing: 0.04em; }
-      .sb-sub { color: var(--ink-dim); font-size: 0.7rem; margin-top: 2px; }
-      .nav-list { grid-template-columns: 1fr; gap: 4px; }
-      .nav-btn {
-        flex-direction: row;
-        justify-content: flex-start;
-        gap: 9px;
-        min-height: 40px;
-        padding: 8px 10px;
-        font-size: 0.78rem;
-      }
-      .nav-btn .idx { font-size: 0.72rem; color: var(--g); opacity: 0.85; }
-      .sb-foot {
-        display: block;
-        border-top: 1px solid var(--line);
-        padding-top: 10px;
-        font-size: 0.7rem;
-        color: var(--ink-dim);
-      }
-      .sb-foot code { display: block; color: var(--g-hi); margin-top: 2px; }
-      #toast { bottom: 20px; left: calc(50% + 118px); }
+    @media (min-width: 768px) {
+      body { font-size: 14px; }
+      .tty-screen { padding: 18px 22px 12px; }
+      .prompt-input { font-size: 14px; }
+      .exec-btn { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .cursor { animation: none; }
-      body::after { display: none; }
+      body::before, body::after { display: none; }
     }
   </style>
 </head>
 <body>
-  <div id="lock-screen">
-    <div class="lock-card">
-      <div style="color:var(--g-hi);font-weight:700;margin-bottom:4px;">&gt; AUTH_REQUIRED</div>
-      <div style="color:var(--ink-2);font-size:0.78rem;margin-bottom:14px;">Masukkan PIN admin untuk membuka konsol.</div>
-      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN_" style="text-align:center;font-size:1.2rem;letter-spacing:0.3em;" onkeydown="if(event.key==='Enter') bukaKunci();">
-      <div class="btn-row">
-        <button class="btn" style="width:100%;" onclick="bukaKunci()">[ ENTER ]</button>
+  <div id="auth-overlay">
+    <div class="auth-box">
+      <div class="c-ok">[AUTH] ssh admin@saku-dinas.ops</div>
+      <div class="c-muted" style="margin-top:6px;font-size:0.82rem;">Permission denied (publickey). Enter local PIN to unlock tty0:</div>
+      <input type="password" id="pin-input" class="auth-input" inputmode="numeric" placeholder="PIN_" onkeydown="if(event.key==='Enter') unlock();">
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+        <button class="exec-btn" style="display:inline-block;" onclick="unlock()">[AUTHENTICATE]</button>
+        <span id="auth-err" class="c-err" style="font-size:0.78rem;"></span>
       </div>
     </div>
   </div>
 
-  <aside class="sidebar" aria-label="Navigasi">
-    <div>
-      <div class="sb-head">
-        <div class="sb-ascii">SAKU-DINAS // OPS</div>
-        <div class="sb-sub">github + gemini control node</div>
+  <div class="shell">
+    <header class="tty-head">
+      <div class="head-l">
+        <div class="dots"><i class="d-r"></i><i class="d-y"></i><i class="d-g"></i></div>
+        <div class="tty-title">admin@saku-dinas: ~/updates (tty0)</div>
       </div>
-      <nav class="nav-list">
-        <button class="nav-btn active" data-tab="home" data-cmd="overview" onclick="pindahTab('home')"><span class="idx">01</span>HOME</button>
-        <button class="nav-btn" data-tab="rilis" data-cmd="releases" onclick="pindahTab('rilis')"><span class="idx">02</span>RELEASES</button>
-        <button class="nav-btn" data-tab="ai" data-cmd="ai-triage" onclick="pindahTab('ai')"><span class="idx">03</span>AI-DEBUG</button>
-        <button class="nav-btn" data-tab="faq" data-cmd="runbook" onclick="pindahTab('faq')"><span class="idx">04</span>RUNBOOK</button>
-        <button class="nav-btn" data-tab="setelan" data-cmd="config" onclick="pindahTab('setelan')"><span class="idx">05</span>CONFIG</button>
-      </nav>
+      <div class="head-r">
+        <span id="hdr-mode">mode: init</span>
+        <span>|</span>
+        <span id="hdr-clock">--:--:--</span>
+      </div>
+    </header>
+
+    <main class="tty-screen" id="screen" onclick="focusInput(event)"></main>
+
+    <div class="quickbar" aria-label="Quick commands">
+      <button class="qcmd" onclick="runCmd('help')">help</button>
+      <button class="qcmd" onclick="runCmd('status')">status</button>
+      <button class="qcmd" onclick="runCmd('releases')">releases</button>
+      <button class="qcmd" onclick="runCmd('check')">check</button>
+      <button class="qcmd" onclick="runCmd('ping')">ping</button>
+      <button class="qcmd" onclick="prefill('ai ')">ai &lt;keluhan&gt;</button>
+      <button class="qcmd" onclick="runCmd('notes')">notes</button>
+      <button class="qcmd" onclick="runCmd('faq')">faq</button>
+      <button class="qcmd" onclick="runCmd('tickets')">tickets</button>
+      <button class="qcmd" onclick="runCmd('config')">config</button>
+      <button class="qcmd" onclick="runCmd('wa')">wa</button>
+      <button class="qcmd" onclick="runCmd('clear')">clear</button>
     </div>
-    <div class="sb-foot">
-      <div>TARGET REPO</div>
-      <code id="sb-repo">saku-dinas-updates</code>
-      <div style="margin-top:6px;" id="sb-sync">status: idle</div>
-    </div>
-  </aside>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="prompt-wrap">
-        <div class="win-dots"><span class="wd-r"></span><span class="wd-y"></span><span class="wd-g"></span></div>
-        <div class="prompt">admin@saku-dinas<span>:~/<span id="crumb-cmd">overview</span>$</span><span class="cursor"></span></div>
-      </div>
-      <button class="btn btn-sm btn-ghost" onclick="muatStatus()">[REFRESH]</button>
-    </div>
-  </header>
-
-  <main class="workspace">
-    <!-- 01 HOME -->
-    <section class="tab-panel active" id="tab-home">
-      <div class="metrics">
-        <div class="m-cell">
-          <div class="m-k">LIVE_VER</div>
-          <div class="m-v" id="st-ver">-</div>
-          <div class="m-d" id="st-date">awaiting sync</div>
-        </div>
-        <div class="m-cell">
-          <div class="m-k">ACCESS_MODE</div>
-          <div class="m-v" id="st-conn" style="font-size:0.95rem;margin-top:6px;">-</div>
-          <div class="m-d" id="st-repo">cecemeri48-beep</div>
-        </div>
-        <div class="m-cell">
-          <div class="m-k">GEMINI_NODE</div>
-          <div class="m-v" id="st-ai" style="font-size:0.95rem;margin-top:6px;">-</div>
-          <div class="m-d" id="st-model">flash-lite</div>
-        </div>
-        <div class="m-cell">
-          <div class="m-k">RELEASES</div>
-          <div class="m-v" id="st-rel-count">-</div>
-          <div class="m-d">github tags</div>
-        </div>
-      </div>
-
-      <div class="pane">
-        <div class="pane-head"><h2>&gt; quick_actions</h2><small>exec 1-tap</small></div>
-        <div class="pane-body">
-          <div class="cmd-grid">
-            <button class="cmd-tile" onclick="cekKesehatanLink()">
-              <strong>./check-patch</strong>
-              <span>uji manifest live</span>
-            </button>
-            <button class="cmd-tile" onclick="kirimInfoWa()">
-              <strong>./send-wa</strong>
-              <span>bagikan link patch</span>
-            </button>
-            <button class="cmd-tile" onclick="pindahTab('ai')">
-              <strong>./ai-triage</strong>
-              <span>analisa keluhan user</span>
-            </button>
-            <button class="cmd-tile" onclick="pindahTab('rilis')">
-              <strong>./rollback</strong>
-              <span>aktifkan versi lama</span>
-            </button>
-          </div>
-          <div class="strip" id="health-box"></div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="pane" style="margin-bottom:0;">
-          <div class="pane-head"><h2>&gt; broadcast_notes</h2><small>version.json</small></div>
-          <div class="pane-body">
-            <textarea id="inp-notes" placeholder="pesan pengumuman untuk banner hijau user..."></textarea>
-            <div class="btn-row">
-              <button class="btn" onclick="simpanCatatanAktif()">[PUSH NOTES]</button>
-              <button class="btn btn-ghost btn-sm" onclick="salinLinkPatch()">[COPY PATCH URL]</button>
-              <a class="btn btn-ghost btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">[GITHUB]</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="pane" style="margin-bottom:0;">
-          <div class="pane-head"><h2>&gt; stdout.log</h2><small>live session</small></div>
-          <div class="pane-body">
-            <div class="log-box" id="log-box">[boot] saku-dinas ops console ready.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 02 RELEASES -->
-    <section class="tab-panel" id="tab-rilis">
-      <div class="callout">
-        <strong>[INFO]</strong> Rilis versi baru &amp; buat <code>PATCH.zip</code> dilakukan lewat shortcut merah <strong>SD ADMIN</strong> di Desktop laptop. Panel web ini khusus <strong>pantau rilis, ubah pengumuman, dan rollback darurat</strong>.
-      </div>
-      <div class="pane">
-        <div class="pane-head">
-          <h2>&gt; github_releases</h2>
-          <a class="btn btn-ghost btn-sm" id="link-releases-2" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">[OPEN REPO]</a>
-        </div>
-        <div id="rel-list"><div class="empty">fetching releases...</div></div>
-      </div>
-    </section>
-
-    <!-- 03 AI DEBUG -->
-    <section class="tab-panel" id="tab-ai">
-      <div class="callout">
-        <strong>[MODE: WEB/HP]</strong> analisa keluhan + draf balasan WA + catatan tugas. Untuk <strong>edit kode asli &amp; push patch ke GitHub</strong>, gunakan <strong>Panel Admin Desktop</strong> (<code>D:\saku dinas</code>).
-      </div>
-      <div class="grid-2">
-        <div class="pane" style="margin-bottom:0;">
-          <div class="pane-head"><h2>&gt; gemini_triage</h2><small>prompt input</small></div>
-          <div class="pane-body">
-            <div class="chips">
-              <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">--pdf-crop</button>
-              <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">--no-launch</button>
-              <button class="chip" onclick="isiKeluhanCepat('Cara update patch terbaru tanpa menghilangkan data lama.')">--how-update</button>
-              <button class="chip" onclick="isiKeluhanCepat('Cara memindahkan semua arsip surat ke laptop baru.')">--migrate-pc</button>
-            </div>
-            <textarea id="inp-complaint" placeholder="tempel pesan keluhan user dari WhatsApp..."></textarea>
-            <div class="btn-row">
-              <button class="btn" id="btn-ai" onclick="tanyaGemini()">[RUN ANALYSIS]</button>
-              <button class="btn btn-ghost btn-sm" onclick="document.getElementById('inp-complaint').value=''">[CLEAR]</button>
-            </div>
-
-            <div class="ai-result" id="ai-box">
-              <div class="out-k">// diagnosis</div>
-              <div class="out-v" id="ai-analysis"></div>
-              <div class="out-k">// desktop_task</div>
-              <div class="out-v" id="ai-tech"></div>
-              <div class="out-k">// wa_reply_draft</div>
-              <div class="out-v" id="ai-reply"></div>
-              <div class="btn-row">
-                <button class="btn btn-sm" onclick="kirimBalasanWa()">[SEND WA]</button>
-                <button class="btn btn-ghost btn-sm" onclick="salinTeks('ai-reply', 'copied: wa_reply')">[COPY WA]</button>
-                <button class="btn btn-ghost btn-sm" onclick="salinTeks('ai-tech', 'copied: desktop_task')">[COPY TASK]</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="pane" style="margin-bottom:0;">
-          <div class="pane-head">
-            <h2>&gt; ticket_history</h2>
-            <button class="btn btn-ghost btn-sm" onclick="hapusRiwayatKeluhan()">[PURGE]</button>
-          </div>
-          <div id="hist-list"><div class="empty">no tickets logged.</div></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 RUNBOOK -->
-    <section class="tab-panel" id="tab-faq">
-      <div class="pane">
-        <div class="pane-head"><h2>&gt; wa_runbook</h2><small>siap salin</small></div>
-        <div class="pane-body">
-          <div id="faq-list" class="faq-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 05 CONFIG -->
-    <section class="tab-panel" id="tab-setelan">
-      <div class="pane">
-        <div class="pane-head"><h2>&gt; local_config.env</h2><small>browser storage only</small></div>
-        <div class="pane-body">
-          <div style="font-size:0.76rem;color:var(--ink-2);margin-bottom:12px;"># token &amp; api key hanya disimpan di <code>localStorage</code> perangkat ini.</div>
-          <div class="form-grid">
-            <div>
-              <label for="inp-repo">GITHUB_REPO</label>
-              <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates">
-            </div>
-            <div>
-              <label for="sel-gem-model">GEMINI_MODEL</label>
-              <select id="sel-gem-model">
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
-                <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview</option>
-              </select>
-            </div>
-            <div>
-              <label for="inp-gh-token">GITHUB_TOKEN (rollback / push)</label>
-              <input type="password" id="inp-gh-token" placeholder="ghp_... / github_pat_...">
-            </div>
-            <div>
-              <label for="inp-gem-key">GEMINI_API_KEY</label>
-              <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
-            </div>
-            <div>
-              <label for="inp-pin">LOCAL_PIN (opsional)</label>
-              <input type="password" id="inp-pin" inputmode="numeric" placeholder="kosong = tanpa pin">
-            </div>
-          </div>
-          <div class="btn-row">
-            <button class="btn" onclick="simpanPengaturan()">[SAVE]</button>
-            <button class="btn btn-ghost" onclick="tesSemuaKoneksi()">[PING TEST]</button>
-            <button class="btn btn-danger btn-sm" onclick="hapusKunciLokal()">[WIPE KEYS]</button>
-          </div>
-          <div class="strip" id="test-box"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <div id="toast"></div>
+    <form class="prompt-bar" onsubmit="handleSubmit(event)">
+      <div class="prompt-label">admin@saku-dinas:<span>~</span>$</div>
+      <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik perintah (mis: help)" onkeydown="handleKeys(event)">
+      <button type="submit" class="exec-btn">RUN</button>
+    </form>
+  </div>
 
   <script>
     const LS_KEY = "sd_web_admin_cfg_v1";
     const LS_HIST = "sd_web_admin_hist_v1";
+    const screen = document.getElementById("screen");
+    const cmdInput = document.getElementById("cmd");
+
     let currentManifest = null;
     let currentManifestSha = "";
+    let cmdHistory = [];
+    let histIdx = -1;
+
+    const COMMANDS = [
+      "help", "status", "releases", "check", "ping", "notes", "rollback",
+      "ai", "wa", "faq", "tickets", "config", "set", "wipe", "clear", "lock"
+    ];
 
     const FAQ_ITEMS = [
       {
-        title: "UPDATE_APP",
+        code: "UPDATE_APP",
         text: "Buka Saku Dinas → Kelola Data → Cek Update Online → Update Sekarang. Jika masih versi lama sebelum v1.4.4, pilih Update Patch (.zip) lalu masukkan file patch dari Admin. Data surat dan kop tetap aman."
       },
       {
-        title: "APP_NOT_LAUNCHING",
+        code: "APP_NOT_LAUNCHING",
         text: "Pastikan file ZIP sudah diekstrak ke folder biasa (bukan dibuka langsung dari dalam ZIP). Tutup tab lama, lalu klik 2 kali Buka_Saku_Dinas_Senyap.vbs atau Buka_Saku_Dinas.bat."
       },
       {
-        title: "BACKUP_AND_MIGRATE",
+        code: "BACKUP_MIGRATE",
         text: "Klik Backup ZIP di menu kiri bawah Saku Dinas → simpan file ke Flashdisk atau Google Drive. Di laptop baru, buka Kelola Data → Restore Backup ZIP lalu pilih file tersebut."
       },
       {
-        title: "CHANGE_LETTERHEAD",
+        code: "CHANGE_KOP",
         text: "Buka Pengaturan Default di Saku Dinas → ubah nama instansi, alamat, logo, atau penandatangan → Simpan. Surat berikutnya otomatis memakai data terbaru."
       }
     ];
 
-    function pindahTab(name) {
-      document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
-      const p = document.getElementById("tab-" + name);
-      const b = document.querySelector(`.nav-btn[data-tab="${name}"]`);
-      if (p) p.classList.add("active");
-      if (b) {
-        b.classList.add("active");
-        const cmd = b.getAttribute("data-cmd");
-        if (cmd) document.getElementById("crumb-cmd").textContent = cmd;
-      }
-      window.scrollTo({ top: 0 });
+    const BANNER = `
+ ____   _    _  ___   _       ____ ___ _   _    _    ____
+/ ___| / \\  | |/ / | | |     |  _ \\_ _| \\ | |  / \\  / ___|
+\\___ \\/ _ \\ | ' /| | | |_____| | | | ||  \\| | / _ \\ \\___ \\
+ ___) / ___ \\| . \\| |_| |_____| |_| | || |\\  |/ ___ \\ ___) |
+|____/_/   \\_\\_|\\_\\\\___/      |____/___|_| \\_/_/   \\_\\____/  OPS v2.0`;
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function print(html, cls = "line") {
+      const div = document.createElement("div");
+      div.className = cls;
+      div.innerHTML = html;
+      screen.appendChild(div);
+      screen.scrollTop = screen.scrollHeight;
+      return div;
+    }
+
+    function printPromptEcho(cmd) {
+      print(`<span class="c-ok">admin@saku-dinas</span>:<span class="c-cyan">~</span>$ <span class="c-cmd">${esc(cmd)}</span>`);
+    }
+
+    function focusInput(ev) {
+      if (ev && (ev.target.tagName === "A" || ev.target.tagName === "BUTTON")) return;
+      if (window.getSelection && window.getSelection().toString()) return;
+      cmdInput.focus();
+    }
+
+    function prefill(txt) {
+      cmdInput.value = txt;
+      cmdInput.focus();
     }
 
     function loadCfg() {
@@ -793,77 +420,6 @@
       return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = "> " + msg;
-      el.style.display = "block";
-      clearTimeout(window.__tmr);
-      window.__tmr = setTimeout(() => el.style.display = "none", 3200);
-    }
-
-    function logMsg(msg) {
-      const box = document.getElementById("log-box");
-      const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      box.textContent = `[${t}] ${msg}\n` + box.textContent;
-    }
-
-    function isiFormDariCfg() {
-      const c = loadCfg();
-      document.getElementById("inp-repo").value = c.repo;
-      document.getElementById("st-repo").textContent = c.repo.split("/")[0] || c.repo;
-      document.getElementById("sb-repo").textContent = c.repo.split("/")[1] || c.repo;
-      document.getElementById("sel-gem-model").value = c.gemModel;
-      document.getElementById("st-model").textContent = c.gemModel.replace("gemini-", "");
-      document.getElementById("inp-gh-token").placeholder = c.ghToken ? "[STORED] isi baru utk ganti" : "ghp_... / github_pat_...";
-      document.getElementById("inp-gem-key").placeholder = c.gemKey ? "[STORED] isi baru utk ganti" : "AIza... / AQ...";
-      document.getElementById("st-ai").innerHTML = c.gemKey
-        ? `<span class="tag t-ok">[READY]</span>`
-        : `<span class="tag t-warn">[NO KEY]</span>`;
-      document.getElementById("link-releases").href = `https://github.com/${c.repo}/releases`;
-      document.getElementById("link-releases-2").href = `https://github.com/${c.repo}/releases`;
-    }
-
-    async function simpanPengaturan() {
-      const c = loadCfg();
-      c.repo = document.getElementById("inp-repo").value.trim() || "cecemeri48-beep/saku-dinas-updates";
-      const gh = document.getElementById("inp-gh-token").value.trim();
-      const gem = document.getElementById("inp-gem-key").value.trim();
-      const pin = document.getElementById("inp-pin").value.trim();
-      if (gh) c.ghToken = gh;
-      if (gem) c.gemKey = gem;
-      c.gemModel = document.getElementById("sel-gem-model").value;
-      if (pin) c.pinHash = await sha256Hex(pin);
-      saveCfg(c);
-      document.getElementById("inp-gh-token").value = "";
-      document.getElementById("inp-gem-key").value = "";
-      document.getElementById("inp-pin").value = "";
-      isiFormDariCfg();
-      toast("config saved.");
-      logMsg("config updated.");
-      await muatStatus();
-    }
-
-    function hapusKunciLokal() {
-      if (!confirm("Hapus semua token & API key dari browser perangkat ini?")) return;
-      localStorage.removeItem(LS_KEY);
-      isiFormDariCfg();
-      toast("keys wiped.");
-      logMsg("localStorage wiped.");
-    }
-
-    async function bukaKunci() {
-      const pin = document.getElementById("unlock-pin").value.trim();
-      const c = loadCfg();
-      if (!pin) return;
-      if ((await sha256Hex(pin)) === c.pinHash) {
-        document.getElementById("lock-screen").style.display = "none";
-        document.getElementById("unlock-pin").value = "";
-        muatStatus();
-      } else {
-        toast("ACCESS_DENIED: invalid pin");
-      }
-    }
-
     function ghHeaders(token) {
       const h = { "Accept": "application/vnd.github+json" };
       if (token) h["Authorization"] = "Bearer " + token;
@@ -871,115 +427,38 @@
     }
     function utf8ToB64(str) { return btoa(unescape(encodeURIComponent(str))); }
 
-    async function muatStatus() {
+    function updateHeaderMode() {
       const c = loadCfg();
-      const connEl = document.getElementById("st-conn");
-      try {
-        const res = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        currentManifest = await res.json();
-        document.getElementById("st-ver").textContent = "v" + (currentManifest.version || "-");
-        document.getElementById("st-date").textContent = (currentManifest.created_at || "").slice(0, 10) || "active";
-        document.getElementById("inp-notes").value = currentManifest.notes || "";
-        connEl.innerHTML = c.ghToken
-          ? `<span class="tag t-ok">[RW-FULL]</span>`
-          : `<span class="tag t-warn">[READ-ONLY]</span>`;
-        document.getElementById("sb-sync").textContent = "sync: " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-        logMsg(`manifest synced v${currentManifest.version}`);
-      } catch (e) {
-        document.getElementById("st-ver").textContent = "ERR";
-        document.getElementById("st-date").textContent = "offline";
-        connEl.innerHTML = `<span class="tag t-err">[OFFLINE]</span>`;
-        logMsg("manifest error: " + e.message);
-      }
-
-      try {
-        const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases?per_page=20`, {
-          headers: ghHeaders(c.ghToken), cache: "no-store",
-        });
-        const list = rr.ok ? await rr.json() : [];
-        document.getElementById("st-rel-count").textContent = Array.isArray(list) ? String(list.length).padStart(2, "0") : "--";
-        const box = document.getElementById("rel-list");
-        if (!Array.isArray(list) || !list.length) {
-          box.innerHTML = `<div class="empty">no releases found.</div>`;
-          return;
-        }
-        const activeVer = currentManifest ? String(currentManifest.version || "") : "";
-        box.innerHTML = list.map(r => {
-          const tag = r.tag_name || "";
-          const tgl = (r.published_at || "").slice(0, 10);
-          const zip = (r.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
-          const sizeKb = zip ? Math.round(zip.size / 1024) + "KB" : "";
-          const isAktif = tag === "v" + activeVer || tag === activeVer;
-          const badge = isAktif ? `<span class="tag t-ok">[ACTIVE]</span>` : `<span class="tag t-dim">[ARCHIVE]</span>`;
-          const dl = zip ? `<a class="btn btn-ghost btn-sm" href="${zip.browser_download_url}" target="_blank" rel="noopener">[GET ZIP]</a>` : "";
-          const act = isAktif ? "" : `<button class="btn btn-warn btn-sm" onclick="rollbackKe('${tag}')">[ROLLBACK]</button>`;
-          return `<div class="rel-row">
-            <div>
-              <div class="rel-top"><span class="rel-tag">${tag}</span>${badge}</div>
-              <div class="rel-sub">${tgl}${sizeKb ? " | " + sizeKb : ""}${zip ? " | " + zip.name : ""}</div>
-            </div>
-            <div class="rel-actions">${dl}${act}</div>
-          </div>`;
-        }).join("");
-      } catch (e) {
-        logMsg("releases error: " + e.message);
-      }
+      document.getElementById("hdr-mode").textContent = c.ghToken ? "mode: rw-full" : "mode: read-only";
     }
 
-    async function cekKesehatanLink() {
-      const box = document.getElementById("health-box");
-      box.style.display = "block";
-      box.textContent = "> probing version.json...";
-      const c = loadCfg();
-      try {
-        const mr = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!mr.ok) throw new Error("HTTP " + mr.status);
-        const m = await mr.json();
-        box.innerHTML = `<span class="tag t-ok">[OK]</span> v${m.version} | <code>${m.patch_filename || "-"}</code> | <a href="${m.patch_url}" target="_blank" rel="noopener" style="color:var(--g-hi);">download</a>`;
-        logMsg("probe ok: v" + m.version);
-      } catch (e) {
-        box.innerHTML = `<span class="tag t-err">[FAIL]</span> ${e.message}`;
-      }
+    function copyText(txt, label = "copied") {
+      navigator.clipboard.writeText(txt)
+        .then(() => print(`<span class="c-ok">[OK]</span> ${esc(label)}`))
+        .catch(() => print(`<span class="c-warn">[WARN]</span> clipboard blocked`));
     }
 
-    async function tesSemuaKoneksi() {
-      const box = document.getElementById("test-box");
-      box.style.display = "block";
-      box.textContent = "> running ping diagnostics...";
-      const c = loadCfg();
-      const lines = [];
-      try {
-        const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: ghHeaders(c.ghToken), cache: "no-store" });
-        lines.push(r.ok ? `[OK] github_repo: HTTP ${r.status}` : `[ERR] github_repo: HTTP ${r.status}`);
-      } catch (e) { lines.push("[ERR] github_repo: " + e.message); }
-      if (c.ghToken) {
-        try {
-          const u = await fetch("https://api.github.com/user", { headers: ghHeaders(c.ghToken), cache: "no-store" });
-          if (u.ok) lines.push(`[OK] github_token: ${(await u.json()).login}`);
-          else lines.push(`[ERR] github_token: HTTP ${u.status}`);
-        } catch (e) { lines.push("[ERR] github_token: " + e.message); }
-      } else { lines.push("[WARN] github_token: unset"); }
-      if (c.gemKey) {
-        try {
-          const gm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.gemKey)}`);
-          lines.push(gm.ok ? "[OK] gemini_api: valid" : `[ERR] gemini_api: HTTP ${gm.status}`);
-        } catch (e) { lines.push("[ERR] gemini_api: " + e.message); }
-      } else { lines.push("[WARN] gemini_api: unset"); }
-      box.innerHTML = lines.join("<br>");
+    function loadTickets() {
+      try { return JSON.parse(localStorage.getItem(LS_HIST) || "[]"); } catch (_) { return []; }
     }
 
-    async function ambilShaManifest(c) {
-      const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
+    async function fetchManifest() {
+      const c = loadCfg();
+      const res = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      currentManifest = await res.json();
+      return currentManifest;
+    }
+
+    async function writeManifest(payload, message) {
+      const c = loadCfg();
+      if (!c.ghToken) throw new Error("GITHUB_TOKEN belum diset. Jalankan: set token ghp_...");
+      const r0 = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
         headers: ghHeaders(c.ghToken), cache: "no-store",
       });
-      if (!r.ok) throw new Error("check token (HTTP " + r.status + ")");
-      currentManifestSha = (await r.json()).sha || "";
-    }
-
-    async function tulisManifestGithub(c, payload, message) {
-      await ambilShaManifest(c);
-      const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
+      if (!r0.ok) throw new Error(`gagal baca version.json (HTTP ${r0.status})`);
+      currentManifestSha = (await r0.json()).sha || "";
+      const r1 = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
         method: "PUT",
         headers: { ...ghHeaders(c.ghToken), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -989,194 +468,437 @@
           branch: "main",
         }),
       });
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (!r1.ok) throw new Error(`gagal push version.json (HTTP ${r1.status})`);
     }
 
-    async function simpanCatatanAktif() {
-      const c = loadCfg();
-      if (!c.ghToken) { pindahTab("setelan"); toast("set GITHUB_TOKEN first"); return; }
-      if (!currentManifest) { toast("manifest not loaded"); return; }
-      const notes = document.getElementById("inp-notes").value.trim();
-      if (!confirm("Push catatan update ke GitHub?")) return;
+    /* Commands */
+    async function runCmd(raw) {
+      const line = String(raw || "").trim();
+      if (!line) return;
+      cmdHistory.push(line);
+      histIdx = cmdHistory.length;
+      printPromptEcho(line);
+
+      const parts = line.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const rest = line.slice(parts[0].length).trim();
+
       try {
-        await tulisManifestGithub(c, { ...currentManifest, notes }, `docs: update catatan v${currentManifest.version}`);
-        toast("notes pushed.");
-        logMsg(`pushed notes v${currentManifest.version}`);
-        await muatStatus();
+        if (cmd === "clear" || cmd === "cls") {
+          screen.innerHTML = "";
+          return;
+        }
+        if (cmd === "help" || cmd === "?") {
+          printHelp();
+          return;
+        }
+        if (cmd === "status") {
+          await cmdStatus();
+          return;
+        }
+        if (cmd === "releases" || cmd === "ls") {
+          await cmdReleases();
+          return;
+        }
+        if (cmd === "check") {
+          await cmdCheck();
+          return;
+        }
+        if (cmd === "ping") {
+          await cmdPing();
+          return;
+        }
+        if (cmd === "notes") {
+          await cmdNotes(rest);
+          return;
+        }
+        if (cmd === "rollback") {
+          await cmdRollback(rest);
+          return;
+        }
+        if (cmd === "ai") {
+          await cmdAi(rest);
+          return;
+        }
+        if (cmd === "wa") {
+          await cmdWa();
+          return;
+        }
+        if (cmd === "faq") {
+          cmdFaq();
+          return;
+        }
+        if (cmd === "tickets") {
+          cmdTickets(rest);
+          return;
+        }
+        if (cmd === "config") {
+          cmdConfig();
+          return;
+        }
+        if (cmd === "set") {
+          await cmdSet(rest);
+          return;
+        }
+        if (cmd === "wipe") {
+          if (confirm("Hapus semua token & API key dari browser perangkat ini?")) {
+            localStorage.removeItem(LS_KEY);
+            updateHeaderMode();
+            print(`<span class="c-ok">[OK]</span> localStorage keys wiped.`);
+          } else {
+            print(`<span class="c-dim">cancelled.</span>`);
+          }
+          return;
+        }
+        if (cmd === "lock") {
+          const c = loadCfg();
+          if (!c.pinHash) {
+            print(`<span class="c-warn">[WARN]</span> PIN belum diatur. Jalankan: set pin 1234`);
+            return;
+          }
+          document.getElementById("auth-overlay").style.display = "flex";
+          document.getElementById("pin-input").focus();
+          return;
+        }
+        print(`<span class="c-err">bash: ${esc(cmd)}: command not found</span> — ketik <span class="c-cyan">help</span>`);
       } catch (e) {
-        toast("err: " + e.message);
-        logMsg("push notes failed: " + e.message);
+        print(`<span class="c-err">[ERR]</span> ${esc(e.message || e)}`);
+      }
+      print("");
+    }
+
+    function printHelp() {
+      print(`<span class="c-hi">AVAILABLE COMMANDS:</span>
+  <span class="c-cyan">status</span>                ringkasan versi aktif, mode, AI &amp; rilis
+  <span class="c-cyan">releases</span>              daftar semua rilis GitHub + tombol rollback
+  <span class="c-cyan">check</span>                 uji ketersediaan version.json &amp; patch.zip
+  <span class="c-cyan">ping</span>                  tes koneksi repo, github token, gemini api
+  <span class="c-cyan">notes</span>                 lihat pengumuman update aktif
+  <span class="c-cyan">notes set &lt;teks&gt;</span>      ubah pengumuman update langsung ke GitHub
+  <span class="c-cyan">rollback &lt;tag&gt;</span>        kembalikan versi aktif ke tag lama (mis: v1.4.4)
+  <span class="c-cyan">ai &lt;keluhan&gt;</span>          analisa keluhan user + draf WA via Gemini AI
+  <span class="c-cyan">wa</span>                    bagikan info &amp; link patch terbaru ke WhatsApp
+  <span class="c-cyan">faq</span>                   daftar jawaban siap salin / kirim WA
+  <span class="c-cyan">tickets</span>               lihat riwayat keluhan lokal (tickets clear utk hapus)
+  <span class="c-cyan">config</span>                lihat konfigurasi tersimpan (disamarkan)
+  <span class="c-cyan">set &lt;k&gt; &lt;val&gt;</span>         k = repo | token | key | model | pin
+  <span class="c-cyan">wipe</span> / <span class="c-cyan">lock</span> / <span class="c-cyan">clear</span>   hapus kunci / kunci PIN / bersihkan layar
+
+<span class="c-dim"># catatan: mode web (HP) untuk pantau, analisa, WA &amp; rollback.
+# edit kode asli &amp; build PATCH.zip dilakukan di shortcut SD ADMIN (Desktop laptop).</span>`);
+    }
+
+    async function cmdStatus() {
+      const c = loadCfg();
+      const el = print(`<span class="c-dim">querying ${esc(c.repo)}...</span>`);
+      try {
+        const m = await fetchManifest();
+        el.innerHTML = `<span class="c-ok">[ONLINE]</span> repo: <span class="c-hi">${esc(c.repo)}</span>
+  live_ver   : <span class="c-ok">v${esc(m.version)}</span> (${esc((m.created_at || "").slice(0, 10))})
+  mode       : ${c.ghToken ? '<span class="c-ok">RW-FULL</span>' : '<span class="c-warn">READ-ONLY</span>'}
+  gemini_ai  : ${c.gemKey ? `<span class="c-ok">READY</span> (${esc(c.gemModel)})` : '<span class="c-warn">NO KEY</span>'}
+  notes      : ${esc(m.notes || "-")}
+  patch_file : ${esc(m.patch_filename || "-")}`;
+      } catch (e) {
+        el.innerHTML = `<span class="c-err">[OFFLINE]</span> ${esc(e.message)}`;
+      }
+      updateHeaderMode();
+    }
+
+    async function cmdReleases() {
+      const c = loadCfg();
+      const el = print(`<span class="c-dim">fetching github releases...</span>`);
+      if (!currentManifest) { try { await fetchManifest(); } catch (_) {} }
+      const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases?per_page=20`, {
+        headers: ghHeaders(c.ghToken), cache: "no-store",
+      });
+      if (!rr.ok) { el.innerHTML = `<span class="c-err">[ERR]</span> HTTP ${rr.status}`; return; }
+      const list = await rr.json();
+      if (!list.length) { el.innerHTML = `<span class="c-dim">no releases found.</span>`; return; }
+      el.innerHTML = `<span class="c-hi">TAG        DATE        SIZE      STATUS</span>\n<span class="sep">----------------------------------------------</span>`;
+      const activeVer = currentManifest ? String(currentManifest.version || "") : "";
+      list.forEach(r => {
+        const tag = r.tag_name || "";
+        const tgl = (r.published_at || "").slice(0, 10);
+        const zip = (r.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
+        const sz = zip ? `${Math.round(zip.size / 1024)}KB` : "-";
+        const aktif = tag === "v" + activeVer || tag === activeVer;
+        const status = aktif ? `<span class="c-ok">[ACTIVE]</span>` : `<span class="c-muted">[ARCHIVE]</span>`;
+        const row = print(`${esc(tag.padEnd(10))} ${esc(tgl.padEnd(11))} ${esc(sz.padEnd(9))} ${status}`);
+        const act = document.createElement("span");
+        act.style.marginLeft = "10px";
+        if (zip) {
+          act.innerHTML += `<a class="tty-link" href="${zip.browser_download_url}" target="_blank" rel="noopener">[zip]</a>`;
+        }
+        if (!aktif) {
+          act.innerHTML += `<button class="tty-action warn" onclick="runCmd('rollback ${esc(tag)}')">[rollback]</button>`;
+        }
+        row.appendChild(act);
+      });
+    }
+
+    async function cmdCheck() {
+      const m = await fetchManifest();
+      print(`<span class="c-ok">[OK]</span> version.json live -> <span class="c-hi">v${esc(m.version)}</span>`);
+      print(`     file: <span class="c-muted">${esc(m.patch_filename || "-")}</span>`);
+      if (m.patch_url) {
+        print(`     url : <a class="tty-link" href="${m.patch_url}" target="_blank" rel="noopener">${esc(m.patch_url)}</a>`);
       }
     }
 
-    async function rollbackKe(tag) {
+    async function cmdPing() {
       const c = loadCfg();
-      if (!c.ghToken) { pindahTab("setelan"); toast("set GITHUB_TOKEN first"); return; }
-      if (!confirm(`Rollback active version to ${tag}?`)) return;
+      print(`<span class="c-dim">running diagnostics...</span>`);
       try {
-        const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases/tags/${encodeURIComponent(tag)}`, {
-          headers: ghHeaders(c.ghToken),
+        const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: ghHeaders(c.ghToken), cache: "no-store" });
+        print(r.ok ? `<span class="c-ok">[OK]</span>   github_repo  HTTP ${r.status}` : `<span class="c-err">[FAIL]</span> github_repo  HTTP ${r.status}`);
+      } catch (e) { print(`<span class="c-err">[FAIL]</span> github_repo  ${esc(e.message)}`); }
+      if (c.ghToken) {
+        try {
+          const u = await fetch("https://api.github.com/user", { headers: ghHeaders(c.ghToken), cache: "no-store" });
+          print(u.ok ? `<span class="c-ok">[OK]</span>   github_token ${(await u.json()).login}` : `<span class="c-err">[FAIL]</span> github_token HTTP ${u.status}`);
+        } catch (e) { print(`<span class="c-err">[FAIL]</span> github_token ${esc(e.message)}`); }
+      } else {
+        print(`<span class="c-warn">[WARN]</span> github_token unset (read-only)`);
+      }
+      if (c.gemKey) {
+        try {
+          const gm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.gemKey)}`);
+          print(gm.ok ? `<span class="c-ok">[OK]</span>   gemini_api   valid` : `<span class="c-err">[FAIL]</span> gemini_api   HTTP ${gm.status}`);
+        } catch (e) { print(`<span class="c-err">[FAIL]</span> gemini_api   ${esc(e.message)}`); }
+      } else {
+        print(`<span class="c-warn">[WARN]</span> gemini_api   unset`);
+      }
+    }
+
+    async function cmdNotes(rest) {
+      if (!currentManifest) await fetchManifest();
+      if (!rest) {
+        print(`<span class="c-hi">notes (v${esc(currentManifest.version)}):</span> ${esc(currentManifest.notes || "-")}`);
+        print(`<span class="c-dim">ubah: notes set &lt;pesan baru&gt;</span>`);
+        return;
+      }
+      if (rest.toLowerCase().startsWith("set ")) {
+        const msg = rest.slice(4).trim();
+        if (!msg) throw new Error("teks catatan kosong.");
+        if (!confirm(`Push catatan baru ke GitHub?\n\n${msg}`)) return;
+        await writeManifest({ ...currentManifest, notes: msg }, `docs: update catatan v${currentManifest.version}`);
+        currentManifest.notes = msg;
+        print(`<span class="c-ok">[OK]</span> broadcast notes pushed to github.`);
+        return;
+      }
+      throw new Error("gunakan: notes  atau  notes set <pesan>");
+    }
+
+    async function cmdRollback(tag) {
+      if (!tag) throw new Error("gunakan: rollback <tag>  (contoh: rollback v1.4.4)");
+      const c = loadCfg();
+      if (!c.ghToken) throw new Error("GITHUB_TOKEN belum diset. Jalankan: set token ghp_...");
+      if (!confirm(`Rollback active version to ${tag}?`)) {
+        print(`<span class="c-dim">cancelled.</span>`);
+        return;
+      }
+      const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases/tags/${encodeURIComponent(tag)}`, {
+        headers: ghHeaders(c.ghToken),
+      });
+      if (!rr.ok) throw new Error(`release ${tag} tidak ditemukan (HTTP ${rr.status})`);
+      const info = await rr.json();
+      const zip = (info.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
+      if (!zip) throw new Error("zip patch tidak ditemukan di rilis ini.");
+      await writeManifest({
+        app: "saku-dinas",
+        version: tag.replace(/^[vV]/, ""),
+        created_at: info.published_at || new Date().toISOString(),
+        notes: info.body || `Rollback ke ${tag}`,
+        patch_filename: zip.name,
+        patch_sha256: "",
+        patch_url: zip.browser_download_url,
+      }, `rollback: ${tag}`);
+      print(`<span class="c-ok">[OK]</span> active version rolled back -> <span class="c-hi">${esc(tag)}</span>`);
+    }
+
+    async function cmdAi(complaint) {
+      const c = loadCfg();
+      if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
+      if (!complaint) throw new Error("gunakan: ai <keluhan user>");
+      const el = print(`<span class="c-dim">sending prompt to gemini (${esc(c.gemModel)})...</span>`);
+      const sys = "Anda adalah asisten admin aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat dan langkah cek dalam Bahasa Indonesia lugas\", \"tech_note\": \"catatan teknis singkat untuk perbaikan kode di laptop admin\", \"whatsapp_reply\": \"draf balasan sopan dan ringkas siap kirim via WhatsApp\"}";
+      const body = {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: "user", parts: [{ text: "Keluhan user:\n" + complaint }] }],
+        generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+      };
+      const models = [c.gemModel, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+        .filter((v, i, a) => v && a.indexOf(v) === i);
+      let data = null, lastErr = "";
+      for (const m of models) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(c.gemKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
         });
-        if (!rr.ok) throw new Error("HTTP " + rr.status);
-        const info = await rr.json();
-        const zip = (info.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
-        if (!zip) throw new Error("zip asset missing");
-        await tulisManifestGithub(c, {
-          app: "saku-dinas",
-          version: tag.replace(/^[vV]/, ""),
-          created_at: info.published_at || new Date().toISOString(),
-          notes: info.body || `Rollback ke ${tag}`,
-          patch_filename: zip.name,
-          patch_sha256: "",
-          patch_url: zip.browser_download_url,
-        }, `rollback: ${tag}`);
-        toast(`rolled back -> ${tag}`);
-        logMsg(`rollback complete: ${tag}`);
-        await muatStatus();
-      } catch (e) {
-        toast("err: " + e.message);
-        logMsg("rollback failed: " + e.message);
+        if (r.ok) { data = await r.json(); break; }
+        lastErr = `HTTP ${r.status} (${m})`;
+        if (![404, 429, 500, 503].includes(r.status)) break;
       }
+      if (!data) throw new Error(lastErr || "no response");
+      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      el.innerHTML = `<span class="c-ok">[GEMINI OK]</span>
+<span class="c-warn">// diagnosis</span>
+<span class="c-muted">${esc(parsed.analysis || "-")}</span>
+
+<span class="c-warn">// desktop_task (kerjakan di SD ADMIN laptop)</span>
+<span class="c-muted">${esc(parsed.tech_note || "-")}</span>
+
+<span class="c-warn">// wa_reply_draft</span>
+<span class="c-hi">${esc(parsed.whatsapp_reply || "-")}</span>`;
+
+      const row = print("");
+      const bWa = document.createElement("button");
+      bWa.className = "tty-action ok";
+      bWa.textContent = "[send wa]";
+      bWa.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(parsed.whatsapp_reply || ""), "_blank", "noopener");
+      const bCp = document.createElement("button");
+      bCp.className = "tty-action";
+      bCp.textContent = "[copy wa]";
+      bCp.onclick = () => copyText(parsed.whatsapp_reply || "", "wa reply copied");
+      const bTk = document.createElement("button");
+      bTk.className = "tty-action";
+      bTk.textContent = "[copy task]";
+      bTk.onclick = () => copyText(parsed.tech_note || "", "desktop task copied");
+      row.appendChild(bWa); row.appendChild(bCp); row.appendChild(bTk);
+
+      const list = loadTickets();
+      list.unshift({ date: new Date().toLocaleString("id-ID"), complaint, done: false });
+      localStorage.setItem(LS_HIST, JSON.stringify(list.slice(0, 20)));
     }
 
-    function salinLinkPatch() {
-      const url = currentManifest && currentManifest.patch_url ? currentManifest.patch_url : "";
-      if (!url) { toast("patch url unavailable"); return; }
-      navigator.clipboard.writeText(url).then(() => toast("copied patch url")).catch(() => toast(url));
-    }
-
-    function kirimInfoWa() {
-      if (!currentManifest) { toast("status not loaded"); return; }
+    async function cmdWa() {
+      if (!currentManifest) await fetchManifest();
       const txt = `Update Saku Dinas v${currentManifest.version}\n\n${currentManifest.notes || ""}\n\nPatch (untuk user lama):\n${currentManifest.patch_url || ""}\n\nData surat dan kop lama tetap aman.`;
       window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+      print(`<span class="c-ok">[OK]</span> opened whatsapp share intent for v${esc(currentManifest.version)}`);
     }
 
-    function isiKeluhanCepat(text) {
-      document.getElementById("inp-complaint").value = text;
+    function cmdFaq() {
+      FAQ_ITEMS.forEach(f => {
+        print(`<span class="c-warn">[${esc(f.code)}]</span> <span class="c-muted">${esc(f.text)}</span>`);
+        const row = print("");
+        const b1 = document.createElement("button");
+        b1.className = "tty-action"; b1.textContent = "[copy]";
+        b1.onclick = () => copyText(f.text, f.code + " copied");
+        const b2 = document.createElement("button");
+        b2.className = "tty-action ok"; b2.textContent = "[send wa]";
+        b2.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(f.text), "_blank", "noopener");
+        row.appendChild(b1); row.appendChild(b2);
+      });
     }
 
-    function loadHist() {
-      try { return JSON.parse(localStorage.getItem(LS_HIST) || "[]"); } catch (_) { return []; }
-    }
-    function renderHist() {
-      const box = document.getElementById("hist-list");
-      const list = loadHist();
-      if (!list.length) { box.innerHTML = `<div class="empty">no tickets logged.</div>`; return; }
-      box.innerHTML = list.map((h, i) => `
-        <div class="hist-item">
-          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
-            <strong style="font-size:0.72rem;color:var(--ink-dim);">${h.date}</strong>
-            <span class="tag ${h.done ? "t-ok" : "t-warn"}">${h.done ? "[DONE]" : "[OPEN]"}</span>
-          </div>
-          <div style="margin:5px 0;color:var(--ink);">${h.complaint.replace(/</g, "&lt;")}</div>
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="btn btn-ghost btn-sm" onclick="toggleDoneHist(${i})">${h.done ? "[REOPEN]" : "[CLOSE]"}</button>
-            <button class="btn btn-ghost btn-sm" onclick="isiKeluhanCepat(${JSON.stringify(h.complaint)})">[REUSE]</button>
-          </div>
-        </div>
-      `).join("");
-    }
-    function toggleDoneHist(i) {
-      const list = loadHist();
-      if (!list[i]) return;
-      list[i].done = !list[i].done;
-      localStorage.setItem(LS_HIST, JSON.stringify(list));
-      renderHist();
-    }
-    function hapusRiwayatKeluhan() {
-      if (!confirm("Hapus semua riwayat keluhan lokal?")) return;
-      localStorage.removeItem(LS_HIST);
-      renderHist();
+    function cmdTickets(rest) {
+      if (rest === "clear") {
+        localStorage.removeItem(LS_HIST);
+        print(`<span class="c-ok">[OK]</span> tickets purged.`);
+        return;
+      }
+      const list = loadTickets();
+      if (!list.length) { print(`<span class="c-dim">no tickets logged.</span>`); return; }
+      list.forEach((h, i) => {
+        print(`<span class="c-dim">[${String(i + 1).padStart(2, "0")}]</span> <span class="c-cyan">${esc(h.date)}</span> ${esc(h.complaint)}`);
+      });
+      print(`<span class="c-dim">hapus semua: tickets clear</span>`);
     }
 
-    async function tanyaGemini() {
+    function mask(s) {
+      if (!s) return "(unset)";
+      return s.length > 10 ? s.slice(0, 5) + "..." + s.slice(-3) : "****";
+    }
+    function cmdConfig() {
       const c = loadCfg();
-      if (!c.gemKey) { pindahTab("setelan"); toast("set GEMINI_API_KEY first"); return; }
-      const complaint = document.getElementById("inp-complaint").value.trim();
-      if (!complaint) { toast("empty prompt"); return; }
-      const btn = document.getElementById("btn-ai");
-      btn.disabled = true;
-      btn.textContent = "[PROCESSING...]";
-      try {
-        const sys = "Anda adalah asisten admin aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat dan langkah cek dalam Bahasa Indonesia lugas\", \"tech_note\": \"catatan teknis singkat untuk perbaikan kode di laptop admin\", \"whatsapp_reply\": \"draf balasan sopan dan ringkas siap kirim via WhatsApp\"}";
-        const body = {
-          systemInstruction: { parts: [{ text: sys }] },
-          contents: [{ role: "user", parts: [{ text: "Keluhan user:\n" + complaint }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
-        };
-        const models = [c.gemModel, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
-          .filter((v, i, a) => v && a.indexOf(v) === i);
-        let data = null, lastErr = "";
-        for (const m of models) {
-          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(c.gemKey)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-          });
-          if (r.ok) { data = await r.json(); break; }
-          lastErr = `HTTP ${r.status} (${m})`;
-          if (![404, 429, 500, 503].includes(r.status)) break;
-        }
-        if (!data) throw new Error(lastErr || "no response");
-        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
-        document.getElementById("ai-analysis").textContent = parsed.analysis || "-";
-        document.getElementById("ai-tech").textContent = parsed.tech_note || "-";
-        document.getElementById("ai-reply").textContent = parsed.whatsapp_reply || "-";
-        document.getElementById("ai-box").style.display = "block";
+      print(`<span class="c-hi">LOCAL_CONFIG (browser storage only):</span>
+  GITHUB_REPO    = ${esc(c.repo)}
+  GITHUB_TOKEN   = ${esc(mask(c.ghToken))}
+  GEMINI_API_KEY = ${esc(mask(c.gemKey))}
+  GEMINI_MODEL   = ${esc(c.gemModel)}
+  LOCAL_PIN      = ${c.pinHash ? "[ENABLED]" : "(unset)"}
+<span class="c-dim">ubah: set &lt;repo|token|key|model|pin&gt; &lt;nilai&gt;</span>`);
+    }
 
-        const hist = loadHist();
-        hist.unshift({ date: new Date().toLocaleString("id-ID"), complaint, done: false });
-        localStorage.setItem(LS_HIST, JSON.stringify(hist.slice(0, 20)));
-        renderHist();
+    async function cmdSet(rest) {
+      const sp = rest.indexOf(" ");
+      if (sp === -1) throw new Error("gunakan: set <repo|token|key|model|pin> <nilai>");
+      const k = rest.slice(0, sp).trim().toLowerCase();
+      const v = rest.slice(sp + 1).trim();
+      if (!v) throw new Error("nilai kosong.");
+      const c = loadCfg();
+      if (k === "repo") c.repo = v;
+      else if (k === "token") c.ghToken = v;
+      else if (k === "key") c.gemKey = v;
+      else if (k === "model") c.gemModel = v;
+      else if (k === "pin") c.pinHash = await sha256Hex(v);
+      else throw new Error("kunci tidak dikenal. Pilih: repo | token | key | model | pin");
+      saveCfg(c);
+      updateHeaderMode();
+      print(`<span class="c-ok">[OK]</span> saved ${esc(k)} locally.`);
+    }
 
-        toast("analysis complete.");
-        logMsg("ai triage finished.");
-      } catch (e) {
-        toast("err: " + e.message);
-        logMsg("ai error: " + e.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "[RUN ANALYSIS]";
+    function handleSubmit(ev) {
+      ev.preventDefault();
+      const val = cmdInput.value;
+      cmdInput.value = "";
+      runCmd(val);
+    }
+
+    function handleKeys(ev) {
+      if (ev.key === "ArrowUp") {
+        ev.preventDefault();
+        if (histIdx > 0) { histIdx -= 1; cmdInput.value = cmdHistory[histIdx]; }
+      } else if (ev.key === "ArrowDown") {
+        ev.preventDefault();
+        if (histIdx < cmdHistory.length - 1) { histIdx += 1; cmdInput.value = cmdHistory[histIdx]; }
+        else { histIdx = cmdHistory.length; cmdInput.value = ""; }
+      } else if (ev.key === "Tab") {
+        ev.preventDefault();
+        const cur = cmdInput.value.trim().toLowerCase();
+        const m = COMMANDS.find(c => c.startsWith(cur));
+        if (m) cmdInput.value = m + " ";
       }
     }
 
-    function salinTeks(id, okMsg) {
-      const txt = document.getElementById(id).textContent;
-      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => toast("copy failed"));
-    }
-    function kirimBalasanWa() {
-      const txt = document.getElementById("ai-reply").textContent;
-      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+    async function unlock() {
+      const pin = document.getElementById("pin-input").value.trim();
+      const c = loadCfg();
+      if (!pin) return;
+      if ((await sha256Hex(pin)) === c.pinHash) {
+        document.getElementById("auth-overlay").style.display = "none";
+        document.getElementById("pin-input").value = "";
+        document.getElementById("auth-err").textContent = "";
+        boot();
+      } else {
+        document.getElementById("auth-err").textContent = "ACCESS_DENIED";
+      }
     }
 
-    function renderFaq() {
-      document.getElementById("faq-list").innerHTML = FAQ_ITEMS.map((f, i) => `
-        <div class="faq-card">
-          <div>
-            <strong># ${f.title}</strong>
-            <p>${f.text}</p>
-          </div>
-          <div class="btn-row" style="margin-top:4px;">
-            <button class="btn btn-ghost btn-sm" onclick="salinFaq(${i})">[COPY]</button>
-            <button class="btn btn-sm" onclick="waFaq(${i})">[SEND WA]</button>
-          </div>
-        </div>
-      `).join("");
+    async function boot() {
+      screen.innerHTML = "";
+      print(`<pre class="ascii">${BANNER}</pre>`, "line");
+      print(`<span class="c-dim">[boot]</span> initializing saku-dinas ops shell...`);
+      updateHeaderMode();
+      await cmdStatus();
+      print(`<span class="c-dim">ketik <span class="c-cyan">help</span> untuk daftar perintah atau tap tombol cepat di bawah.</span>`);
+      print("");
+      cmdInput.focus();
     }
-    function salinFaq(i) {
-      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("copied.")).catch(() => toast("copy failed"));
-    }
-    function waFaq(i) {
-      window.open("https://wa.me/?text=" + encodeURIComponent(FAQ_ITEMS[i].text), "_blank", "noopener");
-    }
+
+    setInterval(() => {
+      document.getElementById("hdr-clock").textContent = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    }, 1000);
 
     document.addEventListener("DOMContentLoaded", () => {
-      isiFormDariCfg();
-      renderFaq();
-      renderHist();
       const c = loadCfg();
+      updateHeaderMode();
       if (c.pinHash) {
-        document.getElementById("lock-screen").style.display = "flex";
+        document.getElementById("auth-overlay").style.display = "flex";
+        document.getElementById("pin-input").focus();
       } else {
-        muatStatus();
+        boot();
       }
     });
   </script>
