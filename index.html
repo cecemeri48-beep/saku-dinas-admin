@@ -606,7 +606,8 @@
         const jitter = Math.max(18, Math.min(180, Math.round(netLatencyMs + (Math.random() - 0.5) * 14)));
         netHist.push(jitter);
         if (netHist.length > 20) netHist.shift();
-        const spark = netHist.map(v => bars[Math.min(bars.length - 1, Math.floor((v / 140) * bars.length))]).join("");
+        const minV = Math.min(...netHist), maxV = Math.max(...netHist), span = Math.max(10, maxV - minV);
+        const spark = netHist.map(v => bars[Math.min(bars.length - 1, Math.floor(((v - minV) / span) * (bars.length - 1)))]).join("");
         const ver = currentManifest ? `v${currentManifest.version}` : "v--";
         hud.innerHTML =
           `<div class="hud-row"><span>NET</span><span class="hud-spark">${spark} ${jitter}ms</span></div>` +
@@ -729,6 +730,11 @@
 
     /* Interactive 3D ASCII Hologram Engine (donut | globe | cube) */
     let activeFaceTimer = null;
+    let faceTalkTicks = 0;
+
+    function triggerFaceTalk(ticks = 24) {
+      faceTalkTicks = Math.max(faceTalkTicks, ticks);
+    }
 
     function mountFace() {
       stopAllStages();
@@ -782,6 +788,22 @@
       const glyphs = "@#%*+=:-.";
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let frame = 0, mx = -1, my = -1, reveal = reduced ? H : 0;
+      let blinkState = 0;
+      let nextBlinkAt = 38;
+      let gazeX = 0;
+
+      const L_EYE = { r0: 10, r1: 11, c0: 13, c1: 26, pupilR: 11, pupilC: 21 };
+      const R_EYE = { r0: 10, r1: 11, c0: 40, c1: 50, pupilR: 10, pupilC: 47 };
+      const MOUTH = { r0: 21, r1: 22, c0: 32, c1: 47 };
+
+      function onGlobalMove(e) {
+        const r = pre.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const cx = r.left + r.width * 0.5;
+        const dxNorm = Math.max(-1, Math.min(1, (e.clientX - cx) / Math.max(120, window.innerWidth * 0.35)));
+        gazeX = Math.round(dxNorm * 2);
+      }
+      window.addEventListener("pointermove", onGlobalMove);
 
       wrap.addEventListener("pointermove", (e) => {
         const r = pre.getBoundingClientRect();
@@ -791,12 +813,78 @@
       wrap.addEventListener("pointerleave", () => { mx = -1; my = -1; });
 
       activeFaceTimer = setInterval(() => {
+        if (!document.body.contains(wrap)) {
+          window.removeEventListener("pointermove", onGlobalMove);
+          clearInterval(activeFaceTimer);
+          activeFaceTimer = null;
+          return;
+        }
         frame += 1;
         if (reveal < H) reveal += 1;
-        const scanY = Math.floor((frame * 0.55) % (H + 8)) - 4;
+        if (faceTalkTicks > 0) faceTalkTicks -= 1;
+
+        if (!reduced) {
+          if (frame === nextBlinkAt) blinkState = 1;
+          else if (frame === nextBlinkAt + 1) blinkState = 2;
+          else if (frame === nextBlinkAt + 3) blinkState = 1;
+          else if (frame === nextBlinkAt + 4) {
+            blinkState = 0;
+            nextBlinkAt = frame + (Math.random() < 0.2 ? 9 : Math.floor(38 + Math.random() * 44));
+          }
+        }
+
+        const isTalking = !reduced && faceTalkTicks > 0;
+        const talkPhase = isTalking ? Math.floor((frame % 6) / 2) : 0;
+        const scanY = Math.floor((frame * 0.45) % (H + 10)) - 5;
+
+        const grid = baseLines.map(l => l.split(""));
+
+        if (!reduced && blinkState === 0 && gazeX !== 0) {
+          for (const eye of [L_EYE, R_EYE]) {
+            const row = grid[eye.pupilR];
+            if (!row) continue;
+            const srcC = eye.pupilC;
+            const dstC = Math.max(eye.c0 + 2, Math.min(eye.c1 - 2, srcC + gazeX));
+            if (dstC !== srcC && row[srcC] !== undefined && row[dstC] !== undefined) {
+              row[srcC] = ".";
+              row[dstC] = "%";
+              if (row[dstC + 1] !== undefined) row[dstC + 1] = "%";
+            }
+          }
+        }
+
+        if (!reduced && blinkState > 0) {
+          for (const eye of [L_EYE, R_EYE]) {
+            for (let x = eye.c0; x <= eye.c1; x++) {
+              if (grid[eye.r0] && grid[eye.r0][x] !== undefined && grid[eye.r0][x] !== " ") {
+                grid[eye.r0][x] = blinkState === 2 ? "%" : "-";
+              }
+              if (grid[eye.r1] && grid[eye.r1][x] !== undefined && grid[eye.r1][x] !== " ") {
+                grid[eye.r1][x] = blinkState === 2 ? "_" : "=";
+              }
+            }
+          }
+        }
+
+        if (isTalking && talkPhase > 0) {
+          for (let x = MOUTH.c0 + 2; x <= MOUTH.c1 - 2; x++) {
+            if (grid[MOUTH.r0] && grid[MOUTH.r0][x] !== undefined) {
+              grid[MOUTH.r0][x] = talkPhase === 2 ? " " : ":";
+            }
+            if (grid[MOUTH.r1] && grid[MOUTH.r1][x] !== undefined) {
+              grid[MOUTH.r1][x] = talkPhase === 2 ? "-" : ":";
+            }
+          }
+        } else if (!reduced && (frame % 48) > 40) {
+          if (grid[MOUTH.r0]) {
+            if (grid[MOUTH.r0][MOUTH.c0] !== undefined) grid[MOUTH.r0][MOUTH.c0] = "=";
+            if (grid[MOUTH.r0][MOUTH.c1] !== undefined) grid[MOUTH.r0][MOUTH.c1] = "=";
+          }
+        }
+
         const out = [];
         for (let y = 0; y < H; y++) {
-          const line = baseLines[y];
+          const line = grid[y];
           let row = "";
           for (let x = 0; x < line.length; x++) {
             const ch = line[x];
@@ -805,7 +893,6 @@
               row += glyphs[Math.floor(Math.random() * glyphs.length)];
               continue;
             }
-            // Interactive cursor ripple
             if (mx >= 0 && my >= 0) {
               const dx = x - mx, dy = (y - my) * 1.8;
               const dist = Math.sqrt(dx * dx + dy * dy);
@@ -814,13 +901,11 @@
                 continue;
               }
             }
-            // Subtle live scanline pulse (NO background, face characters only)
-            if (Math.abs(y - scanY) === 0 && ch !== "." && ch !== ":") {
+            if (Math.abs(y - scanY) === 0 && ch !== "." && ch !== ":" && ch !== "_") {
               row += "@";
               continue;
             }
-            // Ultra-subtle phosphor shimmer on bright highlights
-            if (!reduced && (ch === "%" || ch === "#") && Math.random() < 0.012) {
+            if (!reduced && (ch === "%" || ch === "#") && Math.random() < 0.01) {
               row += ch === "%" ? "@" : "*";
               continue;
             }
@@ -829,7 +914,7 @@
           out.push(row);
         }
         pre.textContent = out.join("\n");
-      }, 65);
+      }, 75);
     }
 
     function mountHolo(mode = "donut") {
@@ -1243,6 +1328,7 @@
       cmdHistory.push(line);
       histIdx = cmdHistory.length;
       printPromptEcho(line);
+      triggerFaceTalk(18);
 
       const parts = line.split(/\s+/);
       const cmd = parts[0].toLowerCase();
@@ -1819,6 +1905,7 @@
       }
       if (!data) throw new Error("Gemini gagal: " + lastErr);
       const parsed = parseJsonLoose(data.candidates[0].content.parts[0].text);
+      triggerFaceTalk(42);
       const edits = parsed.edits || [];
       if (!edits.length) {
         statusLine.innerHTML = `<span class="c-warn">[NO EDITS]</span> ${esc(parsed.diagnosis || "Tidak ada perubahan kode yang diperlukan.")}`;
@@ -1998,6 +2085,7 @@
       }
       if (!data) throw new Error(lastErr || "no response");
       const parsed = parseJsonLoose(data.candidates[0].content.parts[0].text);
+      triggerFaceTalk(42);
       el.innerHTML = `<span class="c-ok">[GEMINI OK]</span>
 <span class="c-warn">// diagnosis</span>
 <span class="c-muted">${esc(parsed.analysis || "-")}</span>
