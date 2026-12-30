@@ -372,6 +372,7 @@
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
       <button class="qcmd" onclick="runCmd('check')">check</button>
       <button class="qcmd" onclick="runCmd('ping')">ping</button>
+      <button class="qcmd" onclick="prefill('patch ')">patch &lt;keluhan&gt;</button>
       <button class="qcmd" onclick="prefill('ai ')">ai &lt;keluhan&gt;</button>
       <button class="qcmd" onclick="runCmd('notes')">notes</button>
       <button class="qcmd" onclick="runCmd('faq')">faq</button>
@@ -403,8 +404,11 @@
 
     const COMMANDS = [
       "help", "status", "neofetch", "releases", "check", "ping", "notes", "rollback",
-      "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
+      "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
+    const SRC_ALLOWED_PY = ["saku_dinas_app.py", "saku_dinas_module.py", "saku_dinas_theme.py", "saku_dinas_ui.py"];
+    const STOP_ID = new Set(["yang","dan","di","ke","dari","ini","itu","ada","bisa","gak","tidak","nya","kalau","klo","saat","jika","mau","jadi","buat","dengan","untuk","pada","saya","user","tolong","perbaiki","masalah","error","bug","aplikasi","saku","dinas","sudah","belum","lagi","aja","dong","ya","kok","ketika"]);
+    let pendingPatch = null;
     let bootTs = Date.now();
     let matrixEnabled = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let soundEnabled = false;
@@ -528,13 +532,14 @@
         const raw = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
         return {
           repo: (raw.repo || "cecemeri48-beep/saku-dinas-updates").trim(),
+          srcRepo: (raw.srcRepo || "cecemeri48-beep/saku-dinas-src").trim(),
           ghToken: raw.ghToken || "",
           gemKey: raw.gemKey || "",
           gemModel: raw.gemModel || "gemini-3.5-flash-lite",
           pinHash: raw.pinHash || "",
         };
       } catch (_) {
-        return { repo: "cecemeri48-beep/saku-dinas-updates", ghToken: "", gemKey: "", gemModel: "gemini-3.5-flash-lite", pinHash: "" };
+        return { repo: "cecemeri48-beep/saku-dinas-updates", srcRepo: "cecemeri48-beep/saku-dinas-src", ghToken: "", gemKey: "", gemModel: "gemini-3.5-flash-lite", pinHash: "" };
       }
     }
     function saveCfg(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
@@ -658,6 +663,10 @@
           await cmdRollback(rest);
           return;
         }
+        if (cmd === "patch") {
+          await cmdPatch(rest);
+          return;
+        }
         if (cmd === "ai") {
           await cmdAi(rest);
           return;
@@ -718,12 +727,13 @@
   <span class="c-cyan">notes</span>                 lihat pengumuman update aktif
   <span class="c-cyan">notes set &lt;teks&gt;</span>      ubah pengumuman update langsung ke GitHub
   <span class="c-cyan">rollback &lt;tag&gt;</span>        kembalikan versi aktif ke tag lama (mis: v1.4.4)
+  <span class="c-cyan">patch &lt;keluhan&gt;</span>       AI perbaiki kode + build PATCH.zip + push GitHub!
   <span class="c-cyan">ai &lt;keluhan&gt;</span>          analisa keluhan user + draf WA via Gemini AI
   <span class="c-cyan">wa</span>                    bagikan info &amp; link patch terbaru ke WhatsApp
   <span class="c-cyan">faq</span>                   daftar jawaban siap salin / kirim WA
   <span class="c-cyan">tickets</span>               lihat riwayat keluhan lokal (tickets clear utk hapus)
   <span class="c-cyan">config</span>                lihat konfigurasi tersimpan (disamarkan)
-  <span class="c-cyan">set &lt;k&gt; &lt;val&gt;</span>         k = repo | token | key | model | pin
+  <span class="c-cyan">set &lt;k&gt; &lt;val&gt;</span>         k = repo | src | token | key | model | pin
   <span class="c-cyan">neofetch</span>              profil sistem &amp; telemetri live
   <span class="c-cyan">matrix [on|off]</span>       nyalakan/matikan efek hujan matrix latar
   <span class="c-cyan">sound [on|off]</span>        nyalakan/matikan suara beep terminal
@@ -887,6 +897,353 @@
       print(`<span class="c-ok">[OK]</span> active version rolled back -> <span class="c-hi">${esc(tag)}</span>`);
     }
 
+    /* Pure-JS CRC32 + STORE ZIP builder (100% Python zipfile compatible) */
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    function buildZipBytes(entries) {
+      // entries: [{ name: string, data: Uint8Array }]
+      const enc = new TextEncoder();
+      const parts = [];
+      const cdParts = [];
+      let offset = 0;
+      for (const e of entries) {
+        const nameB = enc.encode(e.name);
+        const data = e.data;
+        const crc = crc32(data);
+        const lh = new Uint8Array(30 + nameB.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true); // STORE
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x5421, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameB.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameB, 30);
+        parts.push(lh, data);
+
+        const ch = new Uint8Array(46 + nameB.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x5421, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameB.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameB, 46);
+        cdParts.push(ch);
+        offset += lh.length + data.length;
+      }
+      const cdSize = cdParts.reduce((a, b) => a + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+      const total = offset + cdSize + 22;
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (const p of parts) { out.set(p, pos); pos += p.length; }
+      for (const p of cdParts) { out.set(p, pos); pos += p.length; }
+      out.set(eocd, pos);
+      return out;
+    }
+
+    async function sha256BytesHex(bytes) {
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function bumpPatchVersion(ver) {
+      const m = String(ver || "1.4.4").match(/(\d+)\.(\d+)\.(\d+)/);
+      if (!m) return "1.4.5";
+      return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+    }
+
+    function b64ToUtf8(b64) {
+      const bin = atob(String(b64 || "").replace(/\s+/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    function pickSnippets(filesMap, complaint, maxChars = 32000) {
+      const words = Array.from(new Set((complaint.toLowerCase().match(/[a-z0-9_]{3,}/g) || []).filter(w => !STOP_ID.has(w)))).slice(0, 14);
+      const wins = [];
+      for (const [fname, content] of Object.entries(filesMap)) {
+        const lines = content.split(/\r?\n/);
+        for (let s = 0; s < lines.length; s += 35) {
+          const e = Math.min(lines.length, s + 70);
+          const chunk = lines.slice(s, e).join("\n");
+          const low = chunk.toLowerCase();
+          let score = 0;
+          for (const kw of words) {
+            const c = low.split(kw).length - 1;
+            if (c > 0) score += Math.min(c, 5) * 3 + ((low.includes("def " + kw) || low.includes("function " + kw)) ? 6 : 0);
+          }
+          if (score > 0) wins.push({ score, fname, s: s + 1, e, chunk });
+        }
+      }
+      wins.sort((a, b) => b.score - a.score);
+      const used = {};
+      let out = "";
+      for (const w of wins) {
+        used[w.fname] = used[w.fname] || [];
+        if (used[w.fname].some(([ps, pe]) => !(w.e < ps || w.s > pe))) continue;
+        const blk = `\n=== FILE: ${w.fname} (baris ${w.s}-${w.e}) ===\n${w.chunk}\n`;
+        if (out.length + blk.length > maxChars && out.length > 0) continue;
+        out += blk;
+        used[w.fname].push([w.s, w.e]);
+        if (out.length >= maxChars) break;
+      }
+      if (!out) {
+        const first = filesMap["saku_dinas_app.py"] || "";
+        out = `\n=== FILE: saku_dinas_app.py ===\n${first.split(/\r?\n/).slice(0, 150).join("\n")}\n`;
+      }
+      return out;
+    }
+
+    async function getSrcFile(srcRepo, token, path) {
+      const r = await fetch(`https://api.github.com/repos/${srcRepo}/contents/${path}?t=${Date.now()}`, {
+        headers: ghHeaders(token), cache: "no-store",
+      });
+      if (!r.ok) throw new Error(`gagal baca ${path} dari ${srcRepo} (HTTP ${r.status})`);
+      const d = await r.json();
+      return { content: b64ToUtf8(d.content), sha: d.sha };
+    }
+
+    async function putSrcFile(srcRepo, token, path, content, sha, message) {
+      const r = await fetch(`https://api.github.com/repos/${srcRepo}/contents/${path}`, {
+        method: "PUT",
+        headers: { ...ghHeaders(token), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message,
+          content: utf8ToB64(content),
+          sha,
+          branch: "main",
+        }),
+      });
+      if (!r.ok) throw new Error(`gagal push ${path} (HTTP ${r.status})`);
+      return r.json();
+    }
+
+    async function cmdPatch(complaint) {
+      const c = loadCfg();
+      if (!c.ghToken) throw new Error("GITHUB_TOKEN belum diset. Jalankan: set token ghp_...");
+      if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
+      if (!complaint) throw new Error("gunakan: patch <keluhan user>");
+
+      const statusLine = print(`<span class="c-dim">[1/3] pulling private source from ${esc(c.srcRepo)}...</span>`);
+      const fileObjs = {};
+      const filesMap = {};
+      for (const fn of SRC_ALLOWED_PY) {
+        const f = await getSrcFile(c.srcRepo, c.ghToken, fn);
+        fileObjs[fn] = f;
+        filesMap[fn] = f.content;
+      }
+
+      const modTxt = filesMap["saku_dinas_module.py"] || "";
+      const vm = modTxt.match(/^APP_VERSION\s*=\s*"([^"]+)"/m);
+      const curVer = vm ? vm[1] : "1.4.4";
+      const nextVer = bumpPatchVersion(curVer);
+
+      statusLine.innerHTML = `<span class="c-dim">[2/3] gemini analyzing code &amp; crafting patch (v${esc(curVer)} -> v${esc(nextVer)})...</span>`;
+      const snippets = pickSnippets(filesMap, complaint);
+      const sys = (
+        "Anda adalah engineer Python senior untuk aplikasi Saku Dinas. Buat perbaikan kode MINIMAL dan AMAN berdasarkan keluhan user.\n" +
+        "ATURAN:\n" +
+        "1. Hanya boleh mengubah file: " + SRC_ALLOWED_PY.join(", ") + ".\n" +
+        "2. Field 'search' harus persis sama karakter-per-karakter dengan kode asli & muncul tepat 1 kali.\n" +
+        "3. Jangan menyentuh folder data/ atau menghapus fitur yang sudah berjalan.\n" +
+        "4. Balas HANYA JSON valid: {\"diagnosis\": \"...\", \"summary\": \"...\", \"notes\": \"catatan rilis singkat Bahasa Indonesia\", \"edits\": [{\"file\": \"...\", \"search\": \"...\", \"replace\": \"...\"}]}"
+      );
+      const body = {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents: [{ role: "user", parts: [{ text: `KELUHAN:\n${complaint}\n\nPOTONGAN KODE:\n${snippets}` }] }],
+        generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+      };
+      const models = [c.gemModel, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+        .filter((v, i, a) => v && a.indexOf(v) === i);
+      let data = null, lastErr = "";
+      for (const m of models) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(c.gemKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        if (r.ok) { data = await r.json(); break; }
+        lastErr = `HTTP ${r.status} (${m})`;
+        if (![404, 429, 500, 503].includes(r.status)) break;
+      }
+      if (!data) throw new Error("Gemini gagal: " + lastErr);
+      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      const edits = parsed.edits || [];
+      if (!edits.length) {
+        statusLine.innerHTML = `<span class="c-warn">[NO EDITS]</span> ${esc(parsed.diagnosis || "Tidak ada perubahan kode yang diperlukan.")}`;
+        return;
+      }
+
+      // Validate edits uniquely in-memory
+      const staged = { ...filesMap };
+      const touched = new Set();
+      const diffLines = [];
+      for (const e of edits) {
+        if (!SRC_ALLOWED_PY.includes(e.file)) throw new Error(`File tidak diizinkan: ${e.file}`);
+        const cur = staged[e.file];
+        let srch = String(e.search || "");
+        let repl = String(e.replace || "");
+        if (!srch) throw new Error("Edit 'search' kosong.");
+        let found = cur.includes(srch) && cur.split(srch).length === 2;
+        if (!found) {
+          const srchCrlf = srch.replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+          const replCrlf = repl.replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+          if (cur.includes(srchCrlf) && cur.split(srchCrlf).length === 2) {
+            srch = srchCrlf; repl = replCrlf; found = true;
+          }
+        }
+        if (!found) throw new Error(`Potongan kode di ${e.file} tidak unik / tidak ditemukan persis.`);
+        staged[e.file] = cur.replace(srch, repl);
+        touched.add(e.file);
+        diffLines.push(`--- ${e.file}`);
+        srch.split(/\r?\n/).slice(0, 6).forEach(l => diffLines.push(`<span class="c-err">- ${esc(l)}</span>`));
+        repl.split(/\r?\n/).slice(0, 6).forEach(l => diffLines.push(`<span class="c-ok">+ ${esc(l)}</span>`));
+      }
+
+      // Always bump APP_VERSION in saku_dinas_module.py
+      staged["saku_dinas_module.py"] = staged["saku_dinas_module.py"].replace(
+        /^APP_VERSION\s*=\s*"[^"]+"/m,
+        `APP_VERSION = "${nextVer}"`
+      );
+      touched.add("saku_dinas_module.py");
+
+      pendingPatch = {
+        curVer, nextVer,
+        notes: String(parsed.notes || parsed.summary || complaint).trim(),
+        fileObjs, staged,
+        touched: Array.from(touched),
+      };
+
+      statusLine.innerHTML = `<span class="c-ok">[3/3] PATCH READY -> v${esc(nextVer)}</span>
+<span class="c-warn">// diagnosis:</span> ${esc(parsed.diagnosis || "-")}
+<span class="c-warn">// summary  :</span> ${esc(parsed.summary || "-")}
+<span class="c-warn">// files    :</span> ${esc(pendingPatch.touched.join(", "))}
+<span class="c-warn">// preview  :</span>\n${diffLines.join("\n")}`;
+
+      const actRow = print("");
+      const bPush = document.createElement("button");
+      bPush.className = "tty-action ok";
+      bPush.textContent = `[PUSH PATCH v${nextVer} TO GITHUB]`;
+      bPush.onclick = () => executePendingPatch(bPush, bCancel);
+      const bCancel = document.createElement("button");
+      bCancel.className = "tty-action warn";
+      bCancel.textContent = "[CANCEL]";
+      bCancel.onclick = () => { pendingPatch = null; bPush.remove(); bCancel.remove(); print(`<span class="c-dim">patch cancelled.</span>`); };
+      actRow.appendChild(bPush);
+      actRow.appendChild(bCancel);
+    }
+
+    async function executePendingPatch(bPush, bCancel) {
+      if (!pendingPatch) return;
+      const p = pendingPatch;
+      pendingPatch = null;
+      bPush.disabled = true;
+      bCancel.remove();
+      bPush.textContent = "[DEPLOYING...]";
+      const c = loadCfg();
+      const enc = new TextEncoder();
+      const log = print(`<span class="c-dim">pushing ${p.touched.length} file(s) to private ${esc(c.srcRepo)}...</span>`);
+
+      try {
+        for (const fn of p.touched) {
+          await putSrcFile(c.srcRepo, c.ghToken, fn, p.staged[fn], p.fileObjs[fn].sha, `patch v${p.nextVer}: ${p.notes}`);
+        }
+
+        log.innerHTML = `<span class="c-dim">building PATCH-Saku-Dinas_v${esc(p.nextVer)}.zip in browser...</span>`;
+        const stamp = new Date().toISOString().slice(0, 10);
+        const zipName = `PATCH-Saku-Dinas_v${p.nextVer}_${stamp}.zip`;
+        const fileHashes = {};
+        const zipEntries = [];
+        for (const fn of SRC_ALLOWED_PY) {
+          const contentBytes = enc.encode(p.staged[fn]);
+          fileHashes[fn] = await sha256BytesHex(contentBytes);
+          zipEntries.push({ name: `files/${fn}`, data: contentBytes });
+        }
+        const createdAt = new Date().toISOString().slice(0, 19);
+        const manifestObj = { app: "saku-dinas", version: p.nextVer, created_at: createdAt, notes: p.notes, files: fileHashes };
+        zipEntries.unshift({ name: "manifest.json", data: enc.encode(JSON.stringify(manifestObj, null, 2)) });
+        const zipBytes = buildZipBytes(zipEntries);
+        const patchSha256 = await sha256BytesHex(zipBytes);
+
+        log.innerHTML = `<span class="c-dim">creating GitHub Release v${esc(p.nextVer)} on ${esc(c.repo)}...</span>`;
+        const tag = `v${p.nextVer}`;
+        const relRes = await fetch(`https://api.github.com/repos/${c.repo}/releases`, {
+          method: "POST",
+          headers: { ...ghHeaders(c.ghToken), "Content-Type": "application/json" },
+          body: JSON.stringify({ tag_name: tag, name: `Saku Dinas ${tag}`, body: p.notes, make_latest: "true" }),
+        });
+        if (!relRes.ok) throw new Error(`gagal buat release ${tag} (HTTP ${relRes.status})`);
+        const relData = await relRes.json();
+        const uploadUrl = String(relData.upload_url || "").replace(/\{.*$/, "") + `?name=${encodeURIComponent(zipName)}`;
+
+        const upRes = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { ...ghHeaders(c.ghToken), "Content-Type": "application/zip" },
+          body: zipBytes,
+        });
+        if (!upRes.ok) throw new Error(`gagal upload ZIP asset (HTTP ${upRes.status})`);
+        const upData = await upRes.json();
+
+        await writeManifest({
+          app: "saku-dinas",
+          version: p.nextVer,
+          created_at: createdAt,
+          notes: p.notes,
+          patch_filename: zipName,
+          patch_sha256: patchSha256,
+          patch_url: upData.browser_download_url,
+        }, `release: Saku Dinas ${tag} (web-terminal)`);
+
+        bPush.remove();
+        log.innerHTML = `<span class="c-ok">[DEPLOYED]</span> Saku Dinas <span class="c-hi">${esc(tag)}</span> LIVE! semua user online otomatis dapat tombol Update.`;
+        print(`  zip: <a class="tty-link" href="${upData.browser_download_url}" target="_blank" rel="noopener">${esc(zipName)}</a>`);
+        beep(980, 0.08);
+        await fetchManifest();
+      } catch (e) {
+        bPush.remove();
+        log.innerHTML = `<span class="c-err">[DEPLOY FAILED]</span> ${esc(e.message)}`;
+        beep(240, 0.12);
+      }
+    }
+
     async function cmdAi(complaint) {
       const c = loadCfg();
       if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
@@ -984,6 +1341,7 @@
       const c = loadCfg();
       print(`<span class="c-hi">LOCAL_CONFIG (browser storage only):</span>
   GITHUB_REPO    = ${esc(c.repo)}
+  SOURCE_REPO    = ${esc(c.srcRepo)}
   GITHUB_TOKEN   = ${esc(mask(c.ghToken))}
   GEMINI_API_KEY = ${esc(mask(c.gemKey))}
   GEMINI_MODEL   = ${esc(c.gemModel)}
@@ -999,6 +1357,7 @@
       if (!v) throw new Error("nilai kosong.");
       const c = loadCfg();
       if (k === "repo") c.repo = v;
+      else if (k === "src") c.srcRepo = v;
       else if (k === "token") c.ghToken = v;
       else if (k === "key") c.gemKey = v;
       else if (k === "model") c.gemModel = v;
