@@ -415,6 +415,7 @@
     <div class="quickbar" aria-label="Quick commands">
       <button class="qcmd" onclick="runCmd('help')">help</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
+      <button class="qcmd" onclick="runCmd('face')">face</button>
       <button class="qcmd" onclick="runCmd('holo')">holo</button>
       <button class="qcmd" onclick="runCmd('neofetch')">neofetch</button>
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
@@ -451,8 +452,9 @@
     let cmdHistory = [];
     let histIdx = -1;
 
+    const FACE_ASCII = "                          ........\n                   .:::---=======----::..\n               .:--==++***########***++=--:..\n            .:-=++*##%%%%%%%%%%%%%%%%%##*++=-:.\n         .:-==+*#%%%%%%%%%%%%%%%%%%%%%%%%%#*+=-:\n       .:-=+*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#+-:\n      .-=+*#%%%%%%%%%%%%@@@@@@@@@@@@@@%#*-:\n    .:-=*##+-:...     ..-=*#%%%@%%%%%%*+--:--+###+=\n   .:=+*=::::-=+*####**+++**#%%%%%%%%####%%%%##+++=-\n  .:=+*+*%%%%%#%###%%#%%%%###*#%%%%%#**##=: .   .\n .:-+*%%%%%##*+.   . :::-=*##+=+#%%%%*#%:.     *%=\n .-=*#%%%#*+:        %%*:..*%+=+*#%%%#**+#+==-=**++++:\n.:=+*%%%%%#*++*#+---*###%%###**#%%%%%%####%%%%%#%####*=\n.-=+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%###%%%%%%%%%%#*=\n.-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%%%%#*=-\n.-=*#%%%%%%%%%%%%%%%%%%%@%%%%%%%%%%@@%%@@%%%%%%%%%%%%%*=-\n.:=+#%%%%%%%%%%%%%%%%@@@@@%%%**%%%#=-*%%%#+:*#%%%%%%%#*=-\n :-=*#%%%%%%%%%%%%%%%%%@@@%%%*=#**-   =++*+=+#%%%%%%%#+=.\n .:-=*#%%%%%%%%%%%%%%%%%%%%%%%####%%%%%%%%%%%%%%%%%%#*=-\n  .-=+*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%#*=-:\n  .:-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%#*+++**==+*#%%%#+=-:.\n   .:-=*#%%%%%%%%%%%%%%%%%%%%%%#+=-:::.....:::::+*+=-:\n     :-=+*%%%%%%%%%%%%%%%##*-..  .:::--:---:::::-=--.\n      .:-+*#%%%%%%%%%%%%%%%%##****++++****++*+++=-:.\n        .:-=+*#%%%%%%%%%%%%%%%%%%###*++=++++++=-:.\n          .:-=++*##%%%%%%%%%%%%%%%%%%%%##*++=-:.\n            ..:--=++***###%%%%%%%###**++=--:.\n                ..::---==++++++++===--::..\n                      ....::::::....";
     const COMMANDS = [
-      "help", "status", "holo", "donut", "globe", "cube", "glitch", "theme",
+      "help", "status", "face", "holo", "donut", "globe", "cube", "glitch", "theme",
       "neofetch", "releases", "check", "ping", "notes", "rollback",
       "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
@@ -502,6 +504,107 @@
     }
 
     /* Interactive 3D ASCII Hologram Engine (donut | globe | cube) */
+    let activeFaceTimer = null;
+
+    function mountFace() {
+      if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; }
+      if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
+      const wrap = document.createElement("div");
+      wrap.className = "ascii-stage";
+      wrap.style.border = "0";
+      wrap.style.background = "transparent";
+      wrap.style.boxShadow = "none";
+      wrap.style.padding = "4px 0";
+
+      const head = document.createElement("div");
+      head.className = "ascii-stage-head";
+      head.style.borderBottomColor = "rgba(34,197,94,0.25)";
+      const lbl = document.createElement("span");
+      lbl.textContent = "LIVE_ASCII // FACE_SCAN  [gerak mouse / sentuh]";
+      const ctrls = document.createElement("span");
+      ["donut", "globe", "cube"].forEach(m => {
+        const b = document.createElement("button");
+        b.className = "tty-action";
+        b.style.marginRight = "6px";
+        b.style.fontSize = "0.68rem";
+        b.textContent = `[${m}]`;
+        b.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; } wrap.remove(); mountHolo(m); beep(760, 0.02); };
+        ctrls.appendChild(b);
+      });
+      const bX = document.createElement("button");
+      bX.className = "tty-action warn";
+      bX.style.marginRight = "0";
+      bX.style.fontSize = "0.68rem";
+      bX.textContent = "[x]";
+      bX.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) clearInterval(activeFaceTimer); wrap.remove(); };
+      ctrls.appendChild(bX);
+      head.appendChild(lbl); head.appendChild(ctrls);
+
+      const pre = document.createElement("pre");
+      pre.className = "ascii-pre";
+      pre.style.fontSize = window.innerWidth < 520 ? "6.2px" : "9.5px";
+      pre.style.lineHeight = "1.02";
+      pre.style.letterSpacing = "0.02em";
+      wrap.appendChild(head); wrap.appendChild(pre);
+      screen.appendChild(wrap);
+      screen.scrollTop = screen.scrollHeight;
+
+      const baseLines = FACE_ASCII.split("\n");
+      const H = baseLines.length;
+      const W = Math.max(...baseLines.map(l => l.length));
+      const glyphs = "@#%*+=:-.";
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let frame = 0, mx = -1, my = -1, reveal = reduced ? H : 0;
+
+      wrap.addEventListener("pointermove", (e) => {
+        const r = pre.getBoundingClientRect();
+        mx = Math.floor(((e.clientX - r.left) / Math.max(1, r.width)) * W);
+        my = Math.floor(((e.clientY - r.top) / Math.max(1, r.height)) * H);
+      });
+      wrap.addEventListener("pointerleave", () => { mx = -1; my = -1; });
+
+      activeFaceTimer = setInterval(() => {
+        frame += 1;
+        if (reveal < H) reveal += 1;
+        const scanY = Math.floor((frame * 0.55) % (H + 8)) - 4;
+        const out = [];
+        for (let y = 0; y < H; y++) {
+          const line = baseLines[y];
+          let row = "";
+          for (let x = 0; x < line.length; x++) {
+            const ch = line[x];
+            if (ch === " ") { row += " "; continue; }
+            if (y > reveal) {
+              row += glyphs[Math.floor(Math.random() * glyphs.length)];
+              continue;
+            }
+            // Interactive cursor ripple
+            if (mx >= 0 && my >= 0) {
+              const dx = x - mx, dy = (y - my) * 1.8;
+              const dist = Math.sqrt(dx * dx + dy * dy);
+              if (dist < 4.5 && Math.random() < 0.45) {
+                row += glyphs[(Math.floor(frame + dist) % 5)];
+                continue;
+              }
+            }
+            // Subtle live scanline pulse (NO background, face characters only)
+            if (Math.abs(y - scanY) === 0 && ch !== "." && ch !== ":") {
+              row += "@";
+              continue;
+            }
+            // Ultra-subtle phosphor shimmer on bright highlights
+            if (!reduced && (ch === "%" || ch === "#") && Math.random() < 0.012) {
+              row += ch === "%" ? "@" : "*";
+              continue;
+            }
+            row += ch;
+          }
+          out.push(row);
+        }
+        pre.textContent = out.join("\n");
+      }, 65);
+    }
+
     function mountHolo(mode = "donut") {
       if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
       const wrap = document.createElement("div");
@@ -511,13 +614,13 @@
       const lbl = document.createElement("span");
       lbl.textContent = `HOLO://3D-${mode.toUpperCase()}  [drag untuk putar]`;
       const ctrls = document.createElement("span");
-      ["donut", "globe", "cube"].forEach(m => {
+      ["face", "donut", "globe", "cube"].forEach(m => {
         const b = document.createElement("button");
         b.className = "tty-action";
         b.style.marginRight = "6px";
         b.style.fontSize = "0.68rem";
         b.textContent = `[${m}]`;
-        b.onclick = (ev) => { ev.stopPropagation(); mode = m; lbl.textContent = `HOLO://3D-${m.toUpperCase()}  [drag untuk putar]`; beep(760, 0.02); };
+        b.onclick = (ev) => { ev.stopPropagation(); if (m === "face") { if (activeHoloTimer) clearInterval(activeHoloTimer); wrap.remove(); mountFace(); return; } mode = m; lbl.textContent = `HOLO://3D-${m.toUpperCase()}  [drag untuk putar]`; beep(760, 0.02); };
         ctrls.appendChild(b);
       });
       const bClose = document.createElement("button");
@@ -906,6 +1009,11 @@
           await cmdStatus();
           return;
         }
+        if (cmd === "face") {
+          mountFace();
+          print(`<span class="c-dim">gerakkan mouse/jari di atas wajah untuk efek riak ASCII interaktif.</span>`);
+          return;
+        }
         if (cmd === "holo" || cmd === "donut" || cmd === "globe" || cmd === "cube") {
           holoPulse = 1;
           mountHolo(cmd === "holo" ? "donut" : cmd);
@@ -1018,6 +1126,7 @@
     function printHelp() {
       const rows = [
         ["status", "ringkasan versi aktif, mode, AI & rilis", "status"],
+        ["face", "live ASCII wajah interaktif tanpa background", "face"],
         ["holo", "animasi 3D interaktif (donut / globe / cube)", "holo"],
         ["glitch", "animasi dekripsi logo ASCII", "glitch"],
         ["theme", "ganti warna phosphor (green|amber|cyan|red)", "theme"],
@@ -1808,7 +1917,7 @@
       }
       updateHeaderMode();
       await cmdStatus();
-      mountHolo("globe");
+      mountFace();
       print(`<span class="c-dim">ketik <span class="c-cyan">help</span>, <span class="c-cyan">theme</span>, atau putar hologram 3D di atas pakai mouse/jari.</span><span class="typing-caret"></span>`);
       print("");
       cmdInput.focus();
