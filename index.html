@@ -3,75 +3,109 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#154c2e">
+  <meta name="theme-color" content="#0f1c15">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Admin Saku Dinas">
   <title>Admin Saku Dinas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f4f5f3;
+      --bg: #f6f7f6;
       --surface: #ffffff;
-      --surface-2: #f8f9f8;
-      --line: #dce1dc;
-      --line-strong: #c5ccc6;
-      --ink: #161b18;
-      --ink-2: #49524c;
-      --ink-3: #6a736d;
-      --brand: #154c2e;
-      --brand-hover: #0f3a23;
-      --brand-soft: #eef5f0;
-      --warn: #b45309;
-      --warn-soft: #fef6e7;
-      --danger: #b91c1c;
-      --danger-soft: #fdf2f2;
-      --wa: #16803d;
-      --r: 10px;
+      --surface-subtle: #fafbfa;
+      --sidebar-bg: #0f1c15;
+      --sidebar-line: rgba(255, 255, 255, 0.08);
+      --sidebar-text: rgba(255, 255, 255, 0.68);
+      --sidebar-text-hi: #ffffff;
+      --sidebar-active: rgba(255, 255, 255, 0.09);
+      --border: #e2e6e3;
+      --border-strong: #cdd4cf;
+      --ink: #111814;
+      --ink-2: #435048;
+      --ink-3: #6c7971;
+      --accent: #14532d;
+      --accent-hover: #0e3d21;
+      --accent-soft: #ecf5ef;
+      --accent-ring: rgba(20, 83, 45, 0.16);
+      --amber: #b45309;
+      --amber-soft: #fef5e7;
+      --amber-border: #f3d7a4;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --red-border: #f5c2c2;
+      --wa: #15803d;
+      --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+      --radius: 12px;
+      --shadow-xs: 0 1px 2px rgba(17, 24, 20, 0.04);
+      --shadow-sm: 0 2px 8px rgba(17, 24, 20, 0.05);
     }
 
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      font-family: var(--font);
       background: var(--bg);
       color: var(--ink);
       font-size: 14px;
       line-height: 1.5;
-      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
       overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; font-family: inherit; }
+    code, .mono { font-family: var(--mono); }
 
-    /* Header */
+    /* Mobile Header */
     .topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--line);
+      height: 56px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 30;
     }
     .topbar-inner {
-      max-width: 1200px;
+      height: 100%;
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 10px 14px;
+      padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-mark {
-      width: 30px; height: 30px;
+    .top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .mob-mark {
+      width: 28px; height: 28px;
       border-radius: 7px;
-      background: var(--brand);
+      background: var(--sidebar-bg);
       color: #fff;
       font-weight: 800;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       letter-spacing: 0.04em;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
-    .brand-title {
+    .page-crumb {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .crumb-root {
+      display: none;
+      font-size: 0.82rem;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+    .crumb-sep { display: none; color: var(--border-strong); }
+    .crumb-current {
       font-size: 0.94rem;
       font-weight: 700;
       letter-spacing: -0.02em;
@@ -80,145 +114,217 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .brand-sub {
-      font-size: 0.72rem;
-      color: var(--ink-3);
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .live-badge {
       display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
     }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+      flex-shrink: 0;
+    }
+    .dot.warn { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16); }
+    .dot.err { background: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16); }
 
-    /* Container & Tabs */
-    .wrap {
-      max-width: 1200px;
-      margin: 12px auto;
-      padding: 0 12px;
+    /* Main Workspace */
+    .workspace {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 12px 24px;
     }
     .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .section-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 2px 0 10px;
-    }
-    .section-head h1 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .section-head span {
-      font-size: 0.76rem;
-      color: var(--ink-3);
+    .tab-panel.active { display: block; animation: panelIn 0.18s ease; }
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Cards & Grids */
-    .stats {
+    /* Metric Strip (Linear/Vercel style) */
+    .metric-strip {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .stat {
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--r);
-      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+      margin-bottom: 14px;
     }
-    .stat-k {
-      font-size: 0.7rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--ink-3);
+    .metric {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
     }
-    .stat-v {
-      font-size: 1.25rem;
+    .metric:nth-child(2n) { border-right: 0; }
+    .metric:nth-last-child(-n+2) { border-bottom: 0; }
+    .metric-k {
+      font-size: 0.69rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-      color: var(--ink);
-    }
-    .stat-d {
-      font-size: 0.75rem;
-      color: var(--ink-2);
-      margin-top: 2px;
-      overflow-wrap: anywhere;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--r);
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-    .card-head {
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 6px;
     }
-    .card h2 {
+    .metric-v {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .metric-d {
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .card-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-subtle);
+    }
+    .card-header h2 {
       margin: 0;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--ink);
     }
-    .note {
-      margin: 0 0 10px;
-      font-size: 0.79rem;
+    .card-header small { font-size: 0.74rem; color: var(--ink-3); }
+    .card-body { padding: 15px 16px; }
+    .desc { margin: 0 0 12px; font-size: 0.81rem; color: var(--ink-2); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px 16px; }
+    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+
+    /* Notice Banner */
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 0.8rem;
       color: var(--ink-2);
+      margin-bottom: 14px;
     }
+    .callout svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; stroke: var(--accent); fill: none; stroke-width: 2; }
+    .callout strong { color: var(--ink); }
 
-    .two-col { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .field-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
-    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    /* Action Tiles */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .action-tile {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 12px 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .action-tile:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: var(--shadow-sm);
+    }
+    .tile-ico {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      color: var(--accent);
+    }
+    .action-tile:hover .tile-ico { background: #fff; border-color: #b7d7c2; }
+    .tile-ico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tile-txt strong { display: block; font-size: 0.82rem; font-weight: 700; line-height: 1.25; }
+    .tile-txt span { display: block; font-size: 0.72rem; color: var(--ink-3); margin-top: 2px; }
 
-    /* Status Pill */
+    /* Badges */
     .pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 600;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
       white-space: nowrap;
+      border: 1px solid transparent;
     }
-    .pill-ok { background: var(--brand-soft); color: var(--brand); }
-    .pill-warn { background: var(--warn-soft); color: var(--warn); }
-    .pill-err { background: var(--danger-soft); color: var(--danger); }
-    .pill-muted { background: #eff1ef; color: var(--ink-2); }
+    .pill-ok { background: var(--accent-soft); color: var(--accent); border-color: #c2dfc9; }
+    .pill-warn { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .pill-err { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+    .pill-neutral { background: #f1f3f1; color: var(--ink-2); border-color: var(--border); }
 
-    /* Form Elements */
+    /* Forms */
     label {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
       color: var(--ink-2);
-      margin: 10px 0 4px;
+      margin-bottom: 5px;
     }
     input, textarea, select {
       width: 100%;
-      padding: 9px 11px;
-      border: 1px solid var(--line-strong);
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
       border-radius: 8px;
       background: #fff;
       color: var(--ink);
-      font-family: inherit;
-      font-size: 16px; /* Prevents iOS Safari zoom */
+      font-size: 16px;
       min-height: 44px;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
-    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
+    textarea { min-height: 98px; resize: vertical; line-height: 1.5; }
     input:focus, textarea:focus, select:focus {
-      outline: 2px solid var(--brand);
-      outline-offset: -1px;
-      border-color: var(--brand);
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
     }
 
     /* Buttons */
@@ -226,188 +332,172 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       min-height: 42px;
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 8px;
       border: 1px solid transparent;
-      font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.06s ease;
     }
+    .btn:active { transform: scale(0.985); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--brand); color: #fff; }
-    .btn-primary:hover { background: var(--brand-hover); }
+    .btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
     .btn-wa { background: var(--wa); color: #fff; }
-    .btn-warn { background: var(--warn); color: #fff; }
-    .btn-danger { background: var(--surface); color: var(--danger); border-color: #eababa; }
-    .btn-danger:hover { background: var(--danger-soft); }
-    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
-    .btn-outline:hover { background: var(--surface-2); }
-    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.78rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-
-    /* Quick Actions Row */
-    .quick-list {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .quick-item {
-      border: 1px solid var(--line);
-      background: var(--surface-2);
-      border-radius: 8px;
-      padding: 10px 12px;
-      text-align: left;
-      cursor: pointer;
-      min-height: 58px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 2px;
-      color: var(--ink);
-    }
-    .quick-item:hover { border-color: var(--brand); background: var(--brand-soft); }
-    .quick-item strong { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
-    .quick-item span { font-size: 0.72rem; color: var(--ink-3); }
+    .btn-wa:hover { background: #166534; }
+    .btn-warn { background: var(--amber); color: #fff; }
+    .btn-warn:hover { background: #92400e; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: var(--border-strong); }
+    .btn-outline:hover { background: var(--surface-subtle); border-color: #adb8b1; }
+    .btn-danger { background: #fff; color: var(--red); border-color: var(--red-border); }
+    .btn-danger:hover { background: var(--red-soft); }
+    .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 0.77rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
     /* Release Rows */
     .rel-row {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 11px 0;
-      border-bottom: 1px solid var(--line);
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
     }
-    .rel-row:last-child { border-bottom: 0; padding-bottom: 0; }
-    .rel-meta strong { font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-    .rel-meta small { display: block; color: var(--ink-3); font-size: 0.75rem; margin-top: 2px; }
-    .rel-btns { display: flex; gap: 8px; }
-    .rel-btns .btn { flex: 1; }
+    .rel-row:last-child { border-bottom: 0; }
+    .rel-row:hover { background: var(--surface-subtle); }
+    .rel-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .rel-tag { font-family: var(--mono); font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+    .rel-sub { font-size: 0.75rem; color: var(--ink-3); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .rel-actions { display: flex; gap: 8px; }
+    .rel-actions .btn { flex: 1; }
 
     /* Chips */
     .chips {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
       margin-bottom: 8px;
-      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .chips::-webkit-scrollbar { display: none; }
     .chip {
       flex: 0 0 auto;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
       color: var(--ink-2);
       border-radius: 999px;
       padding: 6px 12px;
-      min-height: 36px;
-      font-size: 0.78rem;
+      min-height: 34px;
+      font-size: 0.77rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .chip:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+    .chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
-    /* Output Blocks */
-    .result-box {
-      display: none;
-      margin-top: 12px;
-      border-top: 1px solid var(--line);
-      padding-top: 12px;
-    }
-    .out-label {
-      font-size: 0.74rem;
+    /* AI Result & Log */
+    .ai-result { display: none; margin-top: 14px; border-top: 1px solid var(--border); padding-top: 14px; }
+    .out-k {
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.06em;
       color: var(--ink-3);
-      margin: 10px 0 4px;
+      margin: 10px 0 5px;
     }
-    .out-label:first-child { margin-top: 0; }
-    .out-text {
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+    .out-k:first-child { margin-top: 0; }
+    .out-v {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 11px;
-      font-size: 0.84rem;
+      padding: 10px 12px;
+      font-size: 0.83rem;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
     .log-box {
-      background: var(--surface-2);
-      border: 1px solid var(--line);
+      background: #0f1713;
+      color: #c8d6cd;
       border-radius: 8px;
-      padding: 10px 11px;
-      font-size: 0.77rem;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      color: var(--ink-2);
-      max-height: 200px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      line-height: 1.65;
+      max-height: 210px;
       overflow-y: auto;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .status-strip {
+    .strip {
       display: none;
-      margin-top: 10px;
-      padding: 10px 11px;
+      margin-top: 12px;
+      padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--surface-2);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
       font-size: 0.8rem;
       overflow-wrap: anywhere;
     }
 
     /* FAQ & History */
     .faq-card {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      padding: 12px;
-      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      background: var(--surface);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
-    .faq-card strong { font-size: 0.86rem; color: var(--ink); display: block; margin-bottom: 3px; }
+    .faq-card strong { display: block; font-size: 0.86rem; margin-bottom: 4px; color: var(--ink); }
     .faq-card p { margin: 0; font-size: 0.81rem; color: var(--ink-2); }
-
     .hist-item {
-      border-bottom: 1px solid var(--line);
-      padding: 10px 0;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
       font-size: 0.82rem;
     }
-    .hist-item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .hist-item:last-child { border-bottom: 0; }
+    .empty-state {
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 0.82rem;
+    }
 
-    /* Navigation: Mobile Bottom Bar */
-    .nav {
+    /* Mobile Bottom Navigation */
+    .sidebar {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
       z-index: 40;
       padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     }
-    .nav-inner {
-      max-width: 1200px;
-      margin: 0 auto;
+    .sb-brand, .sb-footer, .sb-section { display: none; }
+    .nav-list {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 2px;
+      max-width: 1280px;
+      margin: 0 auto;
     }
     .nav-btn {
+      position: relative;
       background: transparent;
       border: 0;
       border-radius: 8px;
       min-height: 48px;
-      padding: 5px 2px;
+      padding: 6px 2px 5px;
       color: var(--ink-3);
-      font-family: inherit;
-      font-size: 0.69rem;
+      font-size: 0.68rem;
       font-weight: 600;
       display: flex;
       flex-direction: column;
@@ -421,84 +511,150 @@
       stroke: currentColor; fill: none;
       stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
     }
-    .nav-btn.active { color: var(--brand); background: var(--brand-soft); font-weight: 700; }
+    .nav-btn.active { color: var(--accent); font-weight: 700; }
+    .nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: -4px; left: 26%; right: 26%;
+      height: 2.5px;
+      border-radius: 99px;
+      background: var(--accent);
+    }
 
-    /* Toast & Lock */
+    /* Toast */
     #toast {
       position: fixed;
       left: 50%;
-      bottom: calc(74px + env(safe-area-inset-bottom));
+      bottom: calc(78px + env(safe-area-inset-bottom));
       transform: translateX(-50%);
-      background: #161b18;
+      background: #111814;
       color: #fff;
-      padding: 9px 14px;
-      border-radius: 8px;
+      padding: 9px 15px;
+      border-radius: 9px;
       font-size: 0.82rem;
+      font-weight: 500;
       max-width: 92vw;
       display: none;
-      z-index: 80;
-      text-align: center;
+      z-index: 90;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
     }
+
+    /* PIN Lock */
     #lock-screen {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: var(--sidebar-bg);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      z-index: 100;
+      z-index: 120;
     }
     .lock-card {
       width: 100%;
       max-width: 340px;
       background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 22px;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
     }
 
-    /* Mobile Stacked Actions */
     @media (max-width: 519px) {
-      .actions { flex-direction: column; }
-      .actions .btn, .actions a.btn { width: 100%; }
+      .btn-row { flex-direction: column; }
+      .btn-row .btn, .btn-row a.btn { width: 100%; }
     }
 
-    /* Tablet */
     @media (min-width: 640px) {
-      body { font-size: 14px; }
-      input, textarea, select { font-size: 0.88rem; min-height: 40px; }
-      .quick-list { grid-template-columns: repeat(4, 1fr); }
+      input, textarea, select { font-size: 0.86rem; min-height: 40px; }
+      .action-grid { grid-template-columns: repeat(4, 1fr); }
       .rel-row { flex-direction: row; align-items: center; justify-content: space-between; }
-      .rel-btns .btn { flex: 0 0 auto; }
+      .rel-actions .btn { flex: 0 0 auto; }
+      .live-badge { display: inline-flex; }
     }
 
-    /* Desktop Sidebar Layout */
+    /* Desktop Dark Sidebar Console */
     @media (min-width: 900px) {
-      body { padding-bottom: 24px; padding-left: 220px; }
-      .topbar-inner { padding: 12px 24px; }
-      .brand-sub { display: block; }
-      .wrap { margin: 18px auto; padding: 0 24px; }
-      .stats { grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-      .two-col { grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
-      .field-grid { grid-template-columns: 1fr 1fr; }
-      .faq-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-      .card { padding: 18px; margin-bottom: 14px; }
-      .nav {
-        top: 0; right: auto; bottom: 0; width: 220px;
-        border-top: 0; border-right: 1px solid var(--line);
-        padding: 18px 12px;
+      body { padding-bottom: 24px; padding-left: 244px; }
+      .mob-mark { display: none; }
+      .crumb-root, .crumb-sep { display: inline; }
+      .topbar-inner { padding: 0 28px; }
+      .workspace { padding: 20px 28px 32px; }
+      .metric-strip { grid-template-columns: repeat(4, 1fr); }
+      .metric { border-bottom: 0; border-right: 1px solid var(--border); padding: 16px 18px; }
+      .metric:nth-child(2n) { border-right: 1px solid var(--border); }
+      .metric:last-child { border-right: 0; }
+      .grid-2 { grid-template-columns: 1.3fr 1fr; align-items: start; }
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .faq-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+      .sidebar {
+        top: 0; right: auto; bottom: 0; width: 244px;
+        background: var(--sidebar-bg);
+        border-top: 0;
+        border-right: 1px solid var(--sidebar-line);
+        padding: 18px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        backdrop-filter: none;
       }
-      .nav-inner { grid-template-columns: 1fr; gap: 4px; margin-top: 52px; }
+      .sb-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 8px 18px;
+        border-bottom: 1px solid var(--sidebar-line);
+        margin-bottom: 14px;
+      }
+      .sb-logo {
+        width: 32px; height: 32px;
+        border-radius: 8px;
+        background: #16a34a;
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        display: flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+      }
+      .sb-title { color: #fff; font-weight: 700; font-size: 0.92rem; letter-spacing: -0.02em; line-height: 1.2; }
+      .sb-sub { color: var(--sidebar-text); font-size: 0.71rem; }
+      .sb-section {
+        display: block;
+        font-size: 0.66rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: rgba(255, 255, 255, 0.36);
+        padding: 0 10px 6px;
+      }
+      .nav-list { grid-template-columns: 1fr; gap: 3px; }
       .nav-btn {
         flex-direction: row;
         justify-content: flex-start;
         gap: 10px;
-        min-height: 42px;
-        padding: 9px 12px;
-        font-size: 0.86rem;
+        min-height: 40px;
+        padding: 9px 11px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--sidebar-text);
       }
-      #toast { bottom: 20px; left: calc(50% + 110px); }
+      .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--sidebar-text-hi); }
+      .nav-btn.active { background: var(--sidebar-active); color: var(--sidebar-text-hi); font-weight: 600; }
+      .nav-btn.active::before {
+        top: 22%; bottom: 22%; left: 0; right: auto;
+        width: 3px; height: auto;
+        background: #4ade80;
+      }
+      .sb-footer {
+        display: block;
+        border-top: 1px solid var(--sidebar-line);
+        padding: 12px 10px 4px;
+        color: var(--sidebar-text);
+        font-size: 0.72rem;
+      }
+      .sb-footer code { color: rgba(255, 255, 255, 0.88); font-size: 0.72rem; }
+      #toast { bottom: 22px; left: calc(50% + 122px); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -509,249 +665,285 @@
 <body>
   <div id="lock-screen">
     <div class="lock-card">
-      <div class="brand-mark" style="margin-bottom:12px;">SD</div>
-      <h2 style="margin:0 0 4px;font-size:1.05rem;">Masukkan PIN Admin</h2>
-      <p class="note">Kunci lokal untuk browser perangkat ini.</p>
-      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN" style="text-align:center;letter-spacing:0.25em;">
-      <div class="actions">
-        <button class="btn btn-primary" style="width:100%;" onclick="bukaKunci()">Buka</button>
+      <div class="sb-logo" style="margin-bottom:14px;">SD</div>
+      <h2 style="margin:0 0 4px;font-size:1.08rem;letter-spacing:-0.02em;">Admin Saku Dinas</h2>
+      <p class="desc" style="margin-bottom:14px;">Masukkan PIN lokal untuk membuka panel.</p>
+      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="••••" style="text-align:center;font-family:var(--mono);font-size:1.25rem;letter-spacing:0.3em;" onkeydown="if(event.key==='Enter') bukaKunci();">
+      <div class="btn-row">
+        <button class="btn btn-primary" style="width:100%;" onclick="bukaKunci()">Buka Panel</button>
       </div>
     </div>
   </div>
 
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">SD</div>
+  <aside class="sidebar" aria-label="Navigasi utama">
+    <div>
+      <div class="sb-brand">
+        <div class="sb-logo">SD</div>
         <div>
-          <div class="brand-title">Admin Saku Dinas</div>
-          <div class="brand-sub">Kontrol rilis GitHub &amp; keluhan user</div>
+          <div class="sb-title">Saku Dinas</div>
+          <div class="sb-sub">Admin Console</div>
         </div>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="muatStatus()" aria-label="Muat ulang status">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        Segarkan
-      </button>
+      <div class="sb-section">Menu</div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="home" data-label="Ringkasan" onclick="pindahTab('home')">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Ringkasan
+        </button>
+        <button class="nav-btn" data-tab="rilis" data-label="Riwayat Rilis" onclick="pindahTab('rilis')">
+          <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Rilis
+        </button>
+        <button class="nav-btn" data-tab="ai" data-label="Keluhan & AI" onclick="pindahTab('ai')">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Keluhan
+        </button>
+        <button class="nav-btn" data-tab="faq" data-label="Panduan WA" onclick="pindahTab('faq')">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Panduan
+        </button>
+        <button class="nav-btn" data-tab="setelan" data-label="Setelan" onclick="pindahTab('setelan')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Setelan
+        </button>
+      </nav>
+    </div>
+    <div class="sb-footer">
+      <div>Repo aktif</div>
+      <code id="sb-repo">saku-dinas-updates</code>
+      <div style="margin-top:6px;opacity:0.6;" id="sb-sync">Belum disinkronkan</div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="top-left">
+        <div class="mob-mark">SD</div>
+        <div class="page-crumb">
+          <span class="crumb-root">Admin Saku Dinas</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current" id="crumb-title">Ringkasan</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="live-badge" id="top-live">
+          <span class="dot warn" id="top-dot"></span>
+          <span id="top-live-txt">Mengecek...</span>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="muatStatus()" aria-label="Segarkan data">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Segarkan
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- BERANDA -->
+  <main class="workspace">
+    <!-- RINGKASAN -->
     <section class="tab-panel active" id="tab-home">
-      <div class="section-head">
-        <h1>Ringkasan</h1>
-        <span id="last-sync">Belum dimuat</span>
-      </div>
-
-      <div class="stats">
-        <div class="stat">
-          <div class="stat-k">Versi Aktif</div>
-          <div class="stat-v" id="st-ver">-</div>
-          <div class="stat-d" id="st-date">Mengecek GitHub</div>
+      <div class="metric-strip">
+        <div class="metric">
+          <div class="metric-k">Versi Aktif</div>
+          <div class="metric-v mono" id="st-ver">-</div>
+          <div class="metric-d" id="st-date">Menunggu GitHub</div>
         </div>
-        <div class="stat">
-          <div class="stat-k">Mode Kontrol</div>
-          <div class="stat-v" id="st-conn" style="font-size:0.95rem;margin-top:5px;">-</div>
-          <div class="stat-d" id="st-repo">cecemeri48-beep</div>
+        <div class="metric">
+          <div class="metric-k">Mode Akses</div>
+          <div class="metric-v" id="st-conn" style="font-size:1rem;margin-top:6px;">-</div>
+          <div class="metric-d" id="st-repo">cecemeri48-beep</div>
         </div>
-        <div class="stat">
-          <div class="stat-k">Asisten AI</div>
-          <div class="stat-v" id="st-ai" style="font-size:0.95rem;margin-top:5px;">-</div>
-          <div class="stat-d" id="st-model">Gemini</div>
+        <div class="metric">
+          <div class="metric-k">Gemini AI</div>
+          <div class="metric-v" id="st-ai" style="font-size:1rem;margin-top:6px;">-</div>
+          <div class="metric-d mono" id="st-model">flash-lite</div>
         </div>
-        <div class="stat">
-          <div class="stat-k">Jumlah Rilis</div>
-          <div class="stat-v" id="st-rel-count">-</div>
-          <div class="stat-d">GitHub Releases</div>
+        <div class="metric">
+          <div class="metric-k">Total Rilis</div>
+          <div class="metric-v mono" id="st-rel-count">-</div>
+          <div class="metric-d">GitHub Releases</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Aksi Cepat</h2></div>
-        <div class="quick-list">
-          <button class="quick-item" onclick="cekKesehatanLink()">
-            <strong>Cek Link Patch</strong>
-            <span>Pastikan URL aktif</span>
-          </button>
-          <button class="quick-item" onclick="kirimInfoWa()">
-            <strong>Bagikan ke WA</strong>
-            <span>Kirim link update</span>
-          </button>
-          <button class="quick-item" onclick="pindahTab('ai')">
-            <strong>Tanya Keluhan</strong>
-            <span>Draft balasan WA</span>
-          </button>
-          <button class="quick-item" onclick="pindahTab('rilis')">
-            <strong>Rollback</strong>
-            <span>Aktifkan versi lama</span>
-          </button>
+        <div class="card-header">
+          <h2>Aksi Cepat</h2>
+          <small>1 klik</small>
         </div>
-        <div class="status-strip" id="health-box"></div>
+        <div class="card-body">
+          <div class="action-grid">
+            <button class="action-tile" onclick="cekKesehatanLink()">
+              <div class="tile-ico"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+              <div class="tile-txt"><strong>Cek Link Patch</strong><span>Uji manifest live</span></div>
+            </button>
+            <button class="action-tile" onclick="kirimInfoWa()">
+              <div class="tile-ico"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+              <div class="tile-txt"><strong>Info ke WA</strong><span>Bagikan link patch</span></div>
+            </button>
+            <button class="action-tile" onclick="pindahTab('ai')">
+              <div class="tile-ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+              <div class="tile-txt"><strong>Bahas Keluhan</strong><span>Draf balasan WA</span></div>
+            </button>
+            <button class="action-tile" onclick="pindahTab('rilis')">
+              <div class="tile-ico"><svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div>
+              <div class="tile-txt"><strong>Rollback</strong><span>Balik ke versi aman</span></div>
+            </button>
+          </div>
+          <div class="strip" id="health-box"></div>
+        </div>
       </div>
 
-      <div class="two-col">
+      <div class="grid-2">
         <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Pengumuman Update</h2></div>
-          <p class="note">Tampil di banner hijau pada aplikasi Saku Dinas user saat ada versi baru.</p>
-          <textarea id="inp-notes" placeholder="Catatan versi aktif..."></textarea>
-          <div class="actions">
-            <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
-            <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
-            <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">GitHub</a>
+          <div class="card-header">
+            <h2>Pengumuman Update</h2>
+            <small>Banner aplikasi user</small>
+          </div>
+          <div class="card-body">
+            <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
+              <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
+              <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">GitHub</a>
+            </div>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Log Aktivitas</h2></div>
-          <div class="log-box" id="log-box">Siap.</div>
+          <div class="card-header">
+            <h2>Log Aktivitas</h2>
+            <small>Sesi ini</small>
+          </div>
+          <div class="card-body">
+            <div class="log-box" id="log-box">[ready] Console siap digunakan.</div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- RILIS -->
     <section class="tab-panel" id="tab-rilis">
-      <div class="section-head">
-        <h1>Riwayat Rilis</h1>
-        <a href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener" id="link-releases-2" style="font-size:0.78rem;color:var(--brand);font-weight:600;">Buka di GitHub</a>
+      <div class="callout">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div><strong>Perlu rilis versi baru?</strong> Buka shortcut merah <strong>SD ADMIN</strong> di Desktop laptop untuk edit kode &amp; buat <code>PATCH.zip</code> otomatis ke GitHub. Panel web ini khusus pantau rilis, ubah pengumuman, dan <strong>rollback darurat</strong>.</div>
       </div>
       <div class="card">
-        <p class="note">Tekan <strong>Jadikan Aktif</strong> pada versi lama bila rilis terbaru bermasalah.</p>
-        <div class="status-strip" style="display:block;margin:0 0 10px;border-left:3px solid var(--brand);">
-          <strong>Rilis versi baru?</strong> Buka shortcut merah <strong>SD ADMIN</strong> di Desktop laptop untuk edit kode &amp; buat <code>PATCH.zip</code> otomatis ke GitHub. Panel web ini khusus pantau, ubah pengumuman, dan rollback darurat.
+        <div class="card-header">
+          <h2>Riwayat Rilis &amp; Rollback</h2>
+          <a class="btn btn-outline btn-sm" id="link-releases-2" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">Buka GitHub</a>
         </div>
-        <div id="rel-list"><p class="note">Memuat daftar rilis...</p></div>
+        <div id="rel-list"><div class="empty-state">Memuat daftar rilis...</div></div>
       </div>
     </section>
 
-    <!-- AI -->
+    <!-- KELUHAN AI -->
     <section class="tab-panel" id="tab-ai">
-      <div class="section-head">
-        <h1>Keluhan User</h1>
-        <span>Gemini AI</span>
+      <div class="callout">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div><strong>Mode Web (HP):</strong> analisa keluhan, draf balasan WA, dan catatan tugas. Untuk <strong>edit kode &amp; rilis patch ke GitHub</strong>, gunakan <strong>Panel Admin Desktop</strong> (<code>D:\saku dinas</code>).</div>
       </div>
-      <div class="status-strip" style="display:block;margin:0 0 12px;border-left:3px solid var(--brand);">
-        <strong>Mode Web (HP):</strong> membuat analisa, draf balasan WA, dan catatan tugas.<br>
-        <strong>Perbaiki kode &amp; rilis patch ke GitHub:</strong> lakukan di <strong>Panel Admin Desktop</strong> (shortcut merah <strong>SD ADMIN</strong> di laptop), karena file kode asli ada di <code>D:\saku dinas</code>.
-      </div>
-      <div class="two-col">
+      <div class="grid-2">
         <div class="card" style="margin-bottom:0;">
-          <div class="card-head"><h2>Analisa Keluhan</h2></div>
-          <div class="chips" role="list">
-            <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
-            <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
-            <button class="chip" onclick="isiKeluhanCepat('Cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
-            <button class="chip" onclick="isiKeluhanCepat('Cara memindahkan semua arsip surat ke laptop baru.')">Pindah laptop</button>
+          <div class="card-header">
+            <h2>Analisa Keluhan User</h2>
+            <small>Gemini AI</small>
           </div>
-          <textarea id="inp-complaint" placeholder="Tempel pesan keluhan dari WhatsApp user..."></textarea>
-          <div class="actions">
-            <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan</button>
-            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Kosongkan</button>
-          </div>
+          <div class="card-body">
+            <div class="chips">
+              <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
+              <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
+              <button class="chip" onclick="isiKeluhanCepat('Cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
+              <button class="chip" onclick="isiKeluhanCepat('Cara memindahkan semua arsip surat ke laptop baru.')">Pindah laptop</button>
+            </div>
+            <textarea id="inp-complaint" placeholder="Tempel pesan keluhan dari WhatsApp user..."></textarea>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan</button>
+              <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Kosongkan</button>
+            </div>
 
-          <div class="result-box" id="ai-box">
-            <div class="out-label">Analisa</div>
-            <div class="out-text" id="ai-analysis"></div>
-            <div class="out-label">Catatan untuk Perbaikan di Laptop</div>
-            <div class="out-text" id="ai-tech"></div>
-            <div class="out-label">Draf Balasan WhatsApp</div>
-            <div class="out-text" id="ai-reply"></div>
-            <div class="actions">
-              <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WA</button>
-              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Balasan WA disalin.')">Salin WA</button>
-              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin.')">Salin Catatan</button>
+            <div class="ai-result" id="ai-box">
+              <div class="out-k">Analisa</div>
+              <div class="out-v" id="ai-analysis"></div>
+              <div class="out-k">Catatan Tugas untuk Laptop</div>
+              <div class="out-v" id="ai-tech"></div>
+              <div class="out-k">Draf Balasan WhatsApp</div>
+              <div class="out-v" id="ai-reply"></div>
+              <div class="btn-row">
+                <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WA</button>
+                <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Balasan WA disalin.')">Salin WA</button>
+                <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan disalin.')">Salin Catatan</button>
+              </div>
             </div>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:0;">
-          <div class="card-head">
+          <div class="card-header">
             <h2>Riwayat Lokal</h2>
             <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus</button>
           </div>
-          <div id="hist-list"><p class="note">Belum ada riwayat.</p></div>
+          <div id="hist-list"><div class="empty-state">Belum ada riwayat keluhan.</div></div>
         </div>
       </div>
     </section>
 
     <!-- PANDUAN -->
     <section class="tab-panel" id="tab-faq">
-      <div class="section-head">
-        <h1>Panduan WA</h1>
-        <span>Siap kirim ke user</span>
-      </div>
       <div class="card">
-        <div id="faq-list" class="faq-grid"></div>
+        <div class="card-header">
+          <h2>Template Jawaban WhatsApp</h2>
+          <small>Siap salin &amp; kirim</small>
+        </div>
+        <div class="card-body">
+          <div id="faq-list" class="faq-grid"></div>
+        </div>
       </div>
     </section>
 
     <!-- SETELAN -->
     <section class="tab-panel" id="tab-setelan">
-      <div class="section-head">
-        <h1>Setelan</h1>
-        <span>Tersimpan lokal di perangkat ini</span>
-      </div>
       <div class="card">
-        <p class="note">Token GitHub dan API Key tidak pernah dikirim ke server lain selain GitHub dan Google Gemini.</p>
-        <div class="field-grid">
-          <div>
-            <label for="inp-repo">Repo Updates GitHub</label>
-            <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates">
-          </div>
-          <div>
-            <label for="sel-gem-model">Model Gemini</label>
-            <select id="sel-gem-model">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat)</option>
-              <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
-              <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
-            </select>
-          </div>
-          <div>
-            <label for="inp-gh-token">GitHub Token (Rollback &amp; Edit Catatan)</label>
-            <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
-          </div>
-          <div>
-            <label for="inp-gem-key">Gemini API Key</label>
-            <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
-          </div>
-          <div>
-            <label for="inp-pin">PIN Kunci Panel (opsional)</label>
-            <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tidak pakai PIN">
-          </div>
+        <div class="card-header">
+          <h2>Pengaturan &amp; Kunci Akses</h2>
+          <small>Tersimpan lokal di perangkat ini</small>
         </div>
-        <div class="actions">
-          <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan</button>
-          <button class="btn btn-outline" onclick="tesSemuaKoneksi()">Tes Koneksi</button>
-          <button class="btn btn-danger btn-sm" onclick="hapusKunciLokal()">Hapus Kunci</button>
+        <div class="card-body">
+          <p class="desc">Token GitHub dan Gemini API Key disimpan di <code>localStorage</code> browser ini dan hanya dikirim ke API resmi GitHub / Google Gemini.</p>
+          <div class="form-grid">
+            <div>
+              <label for="inp-repo">Repo Updates GitHub</label>
+              <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates" class="mono">
+            </div>
+            <div>
+              <label for="sel-gem-model">Model Gemini</label>
+              <select id="sel-gem-model">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
+                <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
+              </select>
+            </div>
+            <div>
+              <label for="inp-gh-token">GitHub Token (Rollback &amp; Edit Catatan)</label>
+              <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
+            </div>
+            <div>
+              <label for="inp-gem-key">Gemini API Key</label>
+              <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
+            </div>
+            <div>
+              <label for="inp-pin">PIN Kunci Panel (opsional)</label>
+              <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tanpa PIN">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+            <button class="btn btn-outline" onclick="tesSemuaKoneksi()">Tes Koneksi</button>
+            <button class="btn btn-danger btn-sm" onclick="hapusKunciLokal()">Hapus Kunci</button>
+          </div>
+          <div class="strip" id="test-box"></div>
         </div>
-        <div class="status-strip" id="test-box"></div>
       </div>
     </section>
   </main>
-
-  <nav class="nav" aria-label="Navigasi utama">
-    <div class="nav-inner">
-      <button class="nav-btn active" data-tab="home" onclick="pindahTab('home')" aria-label="Beranda">
-        <svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        Beranda
-      </button>
-      <button class="nav-btn" data-tab="rilis" onclick="pindahTab('rilis')" aria-label="Riwayat Rilis">
-        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-        Rilis
-      </button>
-      <button class="nav-btn" data-tab="ai" onclick="pindahTab('ai')" aria-label="Asisten AI">
-        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        Keluhan
-      </button>
-      <button class="nav-btn" data-tab="faq" onclick="pindahTab('faq')" aria-label="Panduan WA">
-        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        Panduan
-      </button>
-      <button class="nav-btn" data-tab="setelan" onclick="pindahTab('setelan')" aria-label="Setelan">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Setelan
-      </button>
-    </div>
-  </nav>
 
   <div id="toast"></div>
 
@@ -786,7 +978,11 @@
       const p = document.getElementById("tab-" + name);
       const b = document.querySelector(`.nav-btn[data-tab="${name}"]`);
       if (p) p.classList.add("active");
-      if (b) b.classList.add("active");
+      if (b) {
+        b.classList.add("active");
+        const lbl = b.getAttribute("data-label");
+        if (lbl) document.getElementById("crumb-title").textContent = lbl;
+      }
       window.scrollTo({ top: 0 });
     }
 
@@ -817,7 +1013,7 @@
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window.__tmr);
-      window.__tmr = setTimeout(() => el.style.display = "none", 3600);
+      window.__tmr = setTimeout(() => el.style.display = "none", 3400);
     }
 
     function logMsg(msg) {
@@ -830,8 +1026,9 @@
       const c = loadCfg();
       document.getElementById("inp-repo").value = c.repo;
       document.getElementById("st-repo").textContent = c.repo.split("/")[0] || c.repo;
+      document.getElementById("sb-repo").textContent = c.repo.split("/")[1] || c.repo;
       document.getElementById("sel-gem-model").value = c.gemModel;
-      document.getElementById("st-model").textContent = c.gemModel;
+      document.getElementById("st-model").textContent = c.gemModel.replace("gemini-", "");
       document.getElementById("inp-gh-token").placeholder = c.ghToken ? "Tersimpan (isi baru untuk ganti)" : "ghp_... atau github_pat_...";
       document.getElementById("inp-gem-key").placeholder = c.gemKey ? "Tersimpan (isi baru untuk ganti)" : "AIza... / AQ...";
       document.getElementById("st-ai").innerHTML = c.gemKey
@@ -892,6 +1089,8 @@
     async function muatStatus() {
       const c = loadCfg();
       const connEl = document.getElementById("st-conn");
+      const dot = document.getElementById("top-dot");
+      const liveTxt = document.getElementById("top-live-txt");
       try {
         const res = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -902,11 +1101,15 @@
         connEl.innerHTML = c.ghToken
           ? `<span class="pill pill-ok">Penuh</span>`
           : `<span class="pill pill-warn">Lihat Saja</span>`;
-        document.getElementById("last-sync").textContent = "Dicek " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        dot.className = c.ghToken ? "dot" : "dot warn";
+        liveTxt.textContent = c.ghToken ? `v${currentManifest.version} · Kontrol penuh` : `v${currentManifest.version} · Lihat saja`;
+        document.getElementById("sb-sync").textContent = "Sinkron " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       } catch (e) {
         document.getElementById("st-ver").textContent = "-";
         document.getElementById("st-date").textContent = "Gagal memuat";
         connEl.innerHTML = `<span class="pill pill-err">Offline</span>`;
+        dot.className = "dot err";
+        liveTxt.textContent = "Offline";
         logMsg("Gagal cek version.json: " + e.message);
       }
 
@@ -918,7 +1121,7 @@
         document.getElementById("st-rel-count").textContent = Array.isArray(list) ? list.length : "-";
         const box = document.getElementById("rel-list");
         if (!Array.isArray(list) || !list.length) {
-          box.innerHTML = `<p class="note">Belum ada rilis.</p>`;
+          box.innerHTML = `<div class="empty-state">Belum ada rilis di repositori ini.</div>`;
           return;
         }
         const activeVer = currentManifest ? String(currentManifest.version || "") : "";
@@ -928,15 +1131,15 @@
           const zip = (r.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
           const sizeKb = zip ? Math.round(zip.size / 1024) + " KB" : "";
           const isAktif = tag === "v" + activeVer || tag === activeVer;
-          const badge = isAktif ? `<span class="pill pill-ok">Aktif</span>` : `<span class="pill pill-muted">Arsip</span>`;
-          const dl = zip ? `<a class="btn btn-outline btn-sm" href="${zip.browser_download_url}" target="_blank" rel="noopener">ZIP</a>` : "";
+          const badge = isAktif ? `<span class="pill pill-ok">Aktif</span>` : `<span class="pill pill-neutral">Arsip</span>`;
+          const dl = zip ? `<a class="btn btn-outline btn-sm" href="${zip.browser_download_url}" target="_blank" rel="noopener">Unduh ZIP</a>` : "";
           const act = isAktif ? "" : `<button class="btn btn-warn btn-sm" onclick="rollbackKe('${tag}')">Jadikan Aktif</button>`;
           return `<div class="rel-row">
-            <div class="rel-meta">
-              <strong>${tag} ${badge}</strong>
-              <small>${tgl}${sizeKb ? " · " + sizeKb : ""}</small>
+            <div>
+              <div class="rel-top"><span class="rel-tag">${tag}</span>${badge}</div>
+              <div class="rel-sub">${tgl}${sizeKb ? " · " + sizeKb : ""}${zip ? " · " + zip.name : ""}</div>
             </div>
-            <div class="rel-btns">${dl}${act}</div>
+            <div class="rel-actions">${dl}${act}</div>
           </div>`;
         }).join("");
       } catch (e) {
@@ -953,7 +1156,7 @@
         const mr = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
         if (!mr.ok) throw new Error("HTTP " + mr.status);
         const m = await mr.json();
-        box.innerHTML = `<span class="pill pill-ok">OK</span> v${m.version} · <code>${m.patch_filename || "-"}</code> · <a href="${m.patch_url}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Tes Unduh</a>`;
+        box.innerHTML = `<span class="pill pill-ok">OK</span> <strong>v${m.version}</strong> · <code>${m.patch_filename || "-"}</code> · <a href="${m.patch_url}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;">Tes Unduh</a>`;
         logMsg("Health check OK (v" + m.version + ")");
       } catch (e) {
         box.innerHTML = `<span class="pill pill-err">Gagal</span> ${e.message}`;
@@ -968,8 +1171,8 @@
       const lines = [];
       try {
         const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: ghHeaders(c.ghToken), cache: "no-store" });
-        lines.push(r.ok ? `Repo: OK (HTTP ${r.status})` : `Repo: Gagal (HTTP ${r.status})`);
-      } catch (e) { lines.push("Repo: " + e.message); }
+        lines.push(r.ok ? `Repo GitHub: OK (HTTP ${r.status})` : `Repo GitHub: Gagal (HTTP ${r.status})`);
+      } catch (e) { lines.push("Repo GitHub: " + e.message); }
       if (c.ghToken) {
         try {
           const u = await fetch("https://api.github.com/user", { headers: ghHeaders(c.ghToken), cache: "no-store" });
@@ -982,7 +1185,7 @@
       if (c.gemKey) {
         try {
           const gm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.gemKey)}`);
-          lines.push(gm.ok ? "Gemini API: Valid" : `Gemini API: HTTP ${gm.status}`);
+          lines.push(gm.ok ? "Gemini API: Valid & siap dipakai" : `Gemini API: HTTP ${gm.status}`);
         } catch (e) { lines.push("Gemini API: " + e.message); }
       } else {
         lines.push("Gemini API: belum diisi");
@@ -1063,7 +1266,7 @@
     function salinLinkPatch() {
       const url = currentManifest && currentManifest.patch_url ? currentManifest.patch_url : "";
       if (!url) { toast("Link patch belum tersedia."); return; }
-      navigator.clipboard.writeText(url).then(() => toast("Link disalin.")).catch(() => toast(url));
+      navigator.clipboard.writeText(url).then(() => toast("Link disalin ✓")).catch(() => toast(url));
     }
 
     function kirimInfoWa() {
@@ -1082,15 +1285,15 @@
     function renderHist() {
       const box = document.getElementById("hist-list");
       const list = loadHist();
-      if (!list.length) { box.innerHTML = `<p class="note">Belum ada riwayat.</p>`; return; }
+      if (!list.length) { box.innerHTML = `<div class="empty-state">Belum ada riwayat keluhan.</div>`; return; }
       box.innerHTML = list.map((h, i) => `
         <div class="hist-item">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
-            <strong style="font-size:0.78rem;color:var(--ink-3);font-variant-numeric:tabular-nums;">${h.date}</strong>
+            <strong class="mono" style="font-size:0.74rem;color:var(--ink-3);">${h.date}</strong>
             <span class="pill ${h.done ? "pill-ok" : "pill-warn"}">${h.done ? "Selesai" : "Baru"}</span>
           </div>
-          <div style="margin:4px 0;">${h.complaint.replace(/</g, "&lt;")}</div>
-          <div class="actions" style="margin-top:6px;">
+          <div style="margin:5px 0;">${h.complaint.replace(/</g, "&lt;")}</div>
+          <div class="btn-row" style="margin-top:8px;">
             <button class="btn btn-outline btn-sm" onclick="toggleDoneHist(${i})">${h.done ? "Tandai Baru" : "Tandai Selesai"}</button>
             <button class="btn btn-outline btn-sm" onclick="isiKeluhanCepat(${JSON.stringify(h.complaint)})">Pakai Lagi</button>
           </div>
@@ -1148,7 +1351,7 @@
         localStorage.setItem(LS_HIST, JSON.stringify(hist.slice(0, 20)));
         renderHist();
 
-        toast("Selesai.");
+        toast("Analisa selesai ✓");
         logMsg("Keluhan dianalisa Gemini.");
       } catch (e) {
         toast("Gagal: " + e.message);
@@ -1175,7 +1378,7 @@
             <strong>${f.title}</strong>
             <p>${f.text}</p>
           </div>
-          <div class="actions" style="margin-top:4px;">
+          <div class="btn-row" style="margin-top:0;">
             <button class="btn btn-outline btn-sm" onclick="salinFaq(${i})">Salin</button>
             <button class="btn btn-wa btn-sm" onclick="waFaq(${i})">Kirim WA</button>
           </div>
@@ -1183,7 +1386,7 @@
       `).join("");
     }
     function salinFaq(i) {
-      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("Disalin.")).catch(() => toast("Gagal menyalin."));
+      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("Disalin ✓")).catch(() => toast("Gagal menyalin."));
     }
     function waFaq(i) {
       window.open("https://wa.me/?text=" + encodeURIComponent(FAQ_ITEMS[i].text), "_blank", "noopener");
