@@ -118,7 +118,12 @@
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
     }
+    .prompt-bar:focus-within {
+      border-top-color: var(--g);
+      box-shadow: 0 -2px 16px rgba(34, 197, 94, 0.14);
+    }
     .ascii-stage {
+      position: relative;
       border: 1px solid var(--line);
       background: rgba(5, 12, 8, 0.72);
       padding: 8px 12px;
@@ -130,6 +135,19 @@
       cursor: grab;
       box-shadow: inset 0 0 24px rgba(34, 197, 94, 0.08);
     }
+    .ascii-stage::before,
+    .ascii-stage::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: var(--g-hi);
+      border-style: solid;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+    .ascii-stage::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .ascii-stage::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
     .ascii-stage:active { cursor: grabbing; border-color: var(--g-hi); }
     .ascii-stage-head {
       display: flex;
@@ -541,7 +559,7 @@
     const FACE_ASCII = "                          ........\n                   .:::---=======----::..\n               .:--==++***########***++=--:..\n            .:-=++*##%%%%%%%%%%%%%%%%%##*++=-:.\n         .:-==+*#%%%%%%%%%%%%%%%%%%%%%%%%%#*+=-:\n       .:-=+*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#+-:\n      .-=+*#%%%%%%%%%%%%@@@@@@@@@@@@@@%#*-:\n    .:-=*##+-:...     ..-=*#%%%@%%%%%%*+--:--+###+=\n   .:=+*=::::-=+*####**+++**#%%%%%%%%####%%%%##+++=-\n  .:=+*+*%%%%%#%###%%#%%%%###*#%%%%%#**##=: .   .\n .:-+*%%%%%##*+.   . :::-=*##+=+#%%%%*#%:.     *%=\n .-=*#%%%#*+:        %%*:..*%+=+*#%%%#**+#+==-=**++++:\n.:=+*%%%%%#*++*#+---*###%%###**#%%%%%%####%%%%%#%####*=\n.-=+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%###%%%%%%%%%%#*=\n.-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%%%%#*=-\n.-=*#%%%%%%%%%%%%%%%%%%%@%%%%%%%%%%@@%%@@%%%%%%%%%%%%%*=-\n.:=+#%%%%%%%%%%%%%%%%@@@@@%%%**%%%#=-*%%%#+:*#%%%%%%%#*=-\n :-=*#%%%%%%%%%%%%%%%%%@@@%%%*=#**-   =++*+=+#%%%%%%%#+=.\n .:-=*#%%%%%%%%%%%%%%%%%%%%%%%####%%%%%%%%%%%%%%%%%%#*=-\n  .-=+*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%#*=-:\n  .:-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%#*+++**==+*#%%%#+=-:.\n   .:-=*#%%%%%%%%%%%%%%%%%%%%%%#+=-:::.....:::::+*+=-:\n     :-=+*%%%%%%%%%%%%%%%##*-..  .:::--:---:::::-=--.\n      .:-+*#%%%%%%%%%%%%%%%%##****++++****++*+++=-:.\n        .:-=+*#%%%%%%%%%%%%%%%%%%###*++=++++++=-:.\n          .:-=++*##%%%%%%%%%%%%%%%%%%%%##*++=-:.\n            ..:--=++***###%%%%%%%###**++=--:.\n                ..::---==++++++++===--::..\n                      ....::::::....";
     const LS_UI = "sd_web_admin_ui_v1";
     const COMMANDS = [
-      "help", "status", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme",
+      "help", "status", "boot", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme",
       "neofetch", "releases", "check", "ping", "notes", "rollback",
       "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
@@ -581,8 +599,11 @@
     let netLatencyMs = 42;
     let netHist = [38, 44, 41, 46, 39, 43, 45, 42, 40, 44, 47, 41];
 
+    let activeFaceCleanup = null;
+
     function stopAllStages() {
       if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; }
+      if (activeFaceCleanup) { activeFaceCleanup(); activeFaceCleanup = null; }
       if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
       if (activeClockTimer) { clearInterval(activeClockTimer); activeClockTimer = null; }
       if (hudTimer) { clearInterval(hudTimer); hudTimer = null; }
@@ -761,6 +782,13 @@
         b.onclick = (ev) => { ev.stopPropagation(); if (m === "clock") mountClock(); else mountHolo(m); beep(760, 0.02); };
         ctrls.appendChild(b);
       });
+      const bZen = document.createElement("button");
+      bZen.className = "tty-action ok";
+      bZen.style.marginRight = "6px";
+      bZen.style.fontSize = "0.68rem";
+      bZen.textContent = "[zen]";
+      bZen.onclick = (ev) => { ev.stopPropagation(); toggleZen(); };
+      ctrls.appendChild(bZen);
       const bX = document.createElement("button");
       bX.className = "tty-action warn";
       bX.style.marginRight = "0";
@@ -804,6 +832,7 @@
         gazeX = Math.round(dxNorm * 2);
       }
       window.addEventListener("pointermove", onGlobalMove);
+      activeFaceCleanup = () => window.removeEventListener("pointermove", onGlobalMove);
 
       wrap.addEventListener("pointermove", (e) => {
         const r = pre.getBoundingClientRect();
@@ -1294,8 +1323,10 @@
 
     async function fetchManifest() {
       const c = loadCfg();
+      const t0 = performance.now();
       const res = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      netLatencyMs = Math.max(12, Math.round(performance.now() - t0));
       currentManifest = await res.json();
       return currentManifest;
     }
@@ -1357,6 +1388,10 @@
           holoPulse = 1;
           mountHolo(cmd === "holo" ? "donut" : cmd);
           print(`<span class="c-dim">drag dengan mouse/jari untuk memutar objek 3D, atau tap [donut] [globe] [cube].</span>`);
+          return;
+        }
+        if (cmd === "boot" || cmd === "replay") {
+          await boot();
           return;
         }
         if (cmd === "glitch") {
