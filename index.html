@@ -156,8 +156,47 @@
       font-size: 0.72rem;
       letter-spacing: 1px;
     }
+    .hud-box {
+      width: 100%;
+      border-top: 1px dashed var(--line);
+      margin-top: 8px;
+      padding-top: 8px;
+      font-size: 0.7rem;
+      color: var(--ink-2);
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hud-spark {
+      color: var(--g-hi);
+      letter-spacing: 1px;
+      font-size: 0.74rem;
+    }
+    .zen-overlay .tty-screen,
+    .zen-overlay .quickbar,
+    .zen-overlay .suggest-bar,
+    .zen-overlay .prompt-bar { display: none !important; }
+    .zen-overlay .holo-dock {
+      width: 100% !important;
+      flex: 1;
+      border: 0 !important;
+      background: transparent;
+      padding: 20px;
+    }
+    .zen-overlay .ascii-pre { font-size: 13px !important; }
+    .zen-overlay #matrix-bg { opacity: 0.28; }
+    .zen-exit {
+      display: none;
+      margin-top: 12px;
+    }
+    .zen-overlay .zen-exit { display: inline-flex; }
     @media (max-width: 520px) {
       .ascii-pre { font-size: 7.8px; }
+      .zen-overlay .ascii-pre { font-size: 6.8px !important; }
     }
 
     /* Split Body: Left Terminal Buffer + Right ASCII Dock (Desktop) */
@@ -461,7 +500,9 @@
       <button class="qcmd" onclick="runCmd('help')">help</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
       <button class="qcmd" onclick="runCmd('face')">face</button>
+      <button class="qcmd" onclick="runCmd('clock')">clock</button>
       <button class="qcmd" onclick="runCmd('holo')">holo</button>
+      <button class="qcmd" onclick="runCmd('zen')">zen</button>
       <button class="qcmd" onclick="runCmd('neofetch')">neofetch</button>
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
       <button class="qcmd" onclick="runCmd('check')">check</button>
@@ -498,11 +539,148 @@
     let histIdx = -1;
 
     const FACE_ASCII = "                          ........\n                   .:::---=======----::..\n               .:--==++***########***++=--:..\n            .:-=++*##%%%%%%%%%%%%%%%%%##*++=-:.\n         .:-==+*#%%%%%%%%%%%%%%%%%%%%%%%%%#*+=-:\n       .:-=+*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#+-:\n      .-=+*#%%%%%%%%%%%%@@@@@@@@@@@@@@%#*-:\n    .:-=*##+-:...     ..-=*#%%%@%%%%%%*+--:--+###+=\n   .:=+*=::::-=+*####**+++**#%%%%%%%%####%%%%##+++=-\n  .:=+*+*%%%%%#%###%%#%%%%###*#%%%%%#**##=: .   .\n .:-+*%%%%%##*+.   . :::-=*##+=+#%%%%*#%:.     *%=\n .-=*#%%%#*+:        %%*:..*%+=+*#%%%#**+#+==-=**++++:\n.:=+*%%%%%#*++*#+---*###%%###**#%%%%%%####%%%%%#%####*=\n.-=+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%###%%%%%%%%%%#*=\n.-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%%%%#*=-\n.-=*#%%%%%%%%%%%%%%%%%%%@%%%%%%%%%%@@%%@@%%%%%%%%%%%%%*=-\n.:=+#%%%%%%%%%%%%%%%%@@@@@%%%**%%%#=-*%%%#+:*#%%%%%%%#*=-\n :-=*#%%%%%%%%%%%%%%%%%@@@%%%*=#**-   =++*+=+#%%%%%%%#+=.\n .:-=*#%%%%%%%%%%%%%%%%%%%%%%%####%%%%%%%%%%%%%%%%%%#*=-\n  .-=+*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%#*=-:\n  .:-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%#*+++**==+*#%%%#+=-:.\n   .:-=*#%%%%%%%%%%%%%%%%%%%%%%#+=-:::.....:::::+*+=-:\n     :-=+*%%%%%%%%%%%%%%%##*-..  .:::--:---:::::-=--.\n      .:-+*#%%%%%%%%%%%%%%%%##****++++****++*+++=-:.\n        .:-=+*#%%%%%%%%%%%%%%%%%%###*++=++++++=-:.\n          .:-=++*##%%%%%%%%%%%%%%%%%%%%##*++=-:.\n            ..:--=++***###%%%%%%%###**++=--:.\n                ..::---==++++++++===--::..\n                      ....::::::....";
+    const LS_UI = "sd_web_admin_ui_v1";
     const COMMANDS = [
-      "help", "status", "face", "holo", "donut", "globe", "cube", "glitch", "theme",
+      "help", "status", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme",
       "neofetch", "releases", "check", "ping", "notes", "rollback",
       "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
+    function loadUiPrefs() {
+      try {
+        return {
+          theme: "green",
+          matrix: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          sound: false,
+          dockMode: "face",
+          ...JSON.parse(localStorage.getItem(LS_UI) || "{}"),
+        };
+      } catch (_) {
+        return { theme: "green", matrix: true, sound: false, dockMode: "face" };
+      }
+    }
+    function saveUiPrefs(patch) {
+      const next = { ...loadUiPrefs(), ...patch };
+      localStorage.setItem(LS_UI, JSON.stringify(next));
+      return next;
+    }
+    const BIG_DIGITS = {
+      "0":[" ███ ","█   █","█   █","█   █"," ███ "],
+      "1":["  █  "," ██  ","  █  ","  █  "," ███ "],
+      "2":[" ███ ","    █"," ███ ","█    ","█████"],
+      "3":[" ███ ","    █","  ██ ","    █"," ███ "],
+      "4":["█   █","█   █","█████","    █","    █"],
+      "5":["█████","█    ","████ ","    █","████ "],
+      "6":[" ███ ","█    ","████ ","█   █"," ███ "],
+      "7":["█████","    █","   █ ","  █  ","  █  "],
+      "8":[" ███ ","█   █"," ███ ","█   █"," ███ "],
+      "9":[" ███ ","█   █"," ████","    █"," ███ "],
+      ":":["     ","  █  ","     ","  █  ","     "],
+    };
+    let activeClockTimer = null;
+    let hudTimer = null;
+    let netLatencyMs = 42;
+    let netHist = [38, 44, 41, 46, 39, 43, 45, 42, 40, 44, 47, 41];
+
+    function stopAllStages() {
+      if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; }
+      if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
+      if (activeClockTimer) { clearInterval(activeClockTimer); activeClockTimer = null; }
+      if (hudTimer) { clearInterval(hudTimer); hudTimer = null; }
+    }
+
+    function appendHud(wrap) {
+      const hud = document.createElement("div");
+      hud.className = "hud-box";
+      const exitBtn = document.createElement("button");
+      exitBtn.className = "exec-btn zen-exit";
+      exitBtn.textContent = "[EXIT ZEN / ESC]";
+      exitBtn.onclick = (e) => { e.stopPropagation(); toggleZen(false); };
+      wrap.appendChild(hud);
+      wrap.appendChild(exitBtn);
+
+      const bars = "▁▂▃▄▅▆▇█";
+      const draw = () => {
+        const c = loadCfg();
+        const upSec = Math.floor((Date.now() - bootTs) / 1000);
+        const up = upSec >= 60 ? `${Math.floor(upSec / 60)}m${String(upSec % 60).padStart(2, "0")}s` : `${upSec}s`;
+        const jitter = Math.max(18, Math.min(180, Math.round(netLatencyMs + (Math.random() - 0.5) * 14)));
+        netHist.push(jitter);
+        if (netHist.length > 20) netHist.shift();
+        const spark = netHist.map(v => bars[Math.min(bars.length - 1, Math.floor((v / 140) * bars.length))]).join("");
+        const ver = currentManifest ? `v${currentManifest.version}` : "v--";
+        hud.innerHTML =
+          `<div class="hud-row"><span>NET</span><span class="hud-spark">${spark} ${jitter}ms</span></div>` +
+          `<div class="hud-row"><span>VER: <span class="c-hi">${esc(ver)}</span></span><span>MODE: ${c.ghToken ? '<span class="c-ok">RW</span>' : '<span class="c-warn">RO</span>'}</span><span>AI: ${c.gemKey ? '<span class="c-ok">OK</span>' : '<span class="c-warn">--</span>'}</span></div>` +
+          `<div class="hud-row"><span>TICKETS: ${loadTickets().length}</span><span>THEME: ${esc(curTheme.toUpperCase())}</span><span>UP: ${up}</span></div>`;
+      };
+      draw();
+      hudTimer = setInterval(draw, 1200);
+    }
+
+    function toggleZen(forceState) {
+      const shell = document.querySelector(".shell");
+      const next = typeof forceState === "boolean" ? forceState : !shell.classList.contains("zen-overlay");
+      shell.classList.toggle("zen-overlay", next);
+      if (next) {
+        const dock = document.getElementById("holo-dock");
+        if (!dock.classList.contains("has-stage")) mountFace();
+      }
+    }
+
+    function mountClock() {
+      stopAllStages();
+      saveUiPrefs({ dockMode: "clock" });
+      const dock = document.getElementById("holo-dock");
+      const wrap = document.createElement("div");
+      wrap.className = "ascii-stage";
+      const head = document.createElement("div");
+      head.className = "ascii-stage-head";
+      const lbl = document.createElement("span");
+      lbl.textContent = "LIVE_ASCII // SYS_CLOCK";
+      const ctrls = document.createElement("span");
+      ["face", "donut", "globe", "cube"].forEach(m => {
+        const b = document.createElement("button");
+        b.className = "tty-action"; b.style.marginRight = "6px"; b.style.fontSize = "0.68rem";
+        b.textContent = `[${m}]`;
+        b.onclick = (ev) => { ev.stopPropagation(); if (m === "face") mountFace(); else mountHolo(m); beep(760, 0.02); };
+        ctrls.appendChild(b);
+      });
+      const bX = document.createElement("button");
+      bX.className = "tty-action warn"; bX.style.marginRight = "0"; bX.style.fontSize = "0.68rem"; bX.textContent = "[x]";
+      bX.onclick = (ev) => { ev.stopPropagation(); stopAllStages(); saveUiPrefs({ dockMode: "off" }); dock.innerHTML = ""; dock.classList.remove("has-stage"); };
+      ctrls.appendChild(bX);
+      head.appendChild(lbl); head.appendChild(ctrls);
+
+      const pre = document.createElement("pre");
+      pre.className = "ascii-pre";
+      pre.style.textAlign = "center";
+      pre.style.margin = "14px 0 8px";
+      pre.style.fontSize = window.innerWidth < 520 ? "7.2px" : "9.5px";
+      const sub = document.createElement("div");
+      sub.style.textAlign = "center";
+      sub.style.fontSize = "0.78rem";
+      sub.style.color = "var(--muted)";
+      sub.style.marginBottom = "8px";
+      wrap.appendChild(head); wrap.appendChild(pre); wrap.appendChild(sub);
+      appendHud(wrap);
+      dock.innerHTML = "";
+      dock.appendChild(wrap);
+      dock.classList.add("has-stage");
+
+      const draw = () => {
+        const now = new Date();
+        const ts = now.toLocaleTimeString("en-GB", { hour12: false });
+        const rows = ["", "", "", "", ""];
+        for (const ch of ts) {
+          const g = BIG_DIGITS[ch] || BIG_DIGITS[":"];
+          for (let r = 0; r < 5; r++) rows[r] += g[r] + " ";
+        }
+        pre.textContent = rows.join("\n");
+        sub.textContent = now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      };
+      draw();
+      activeClockTimer = setInterval(draw, 1000);
+    }
     const THEMES = {
       green: { g: "#22c55e", hi: "#4ade80", bright: "#86efac", dim: "#466e54", muted: "#78a888", line: "#173021" },
       amber: { g: "#f59e0b", hi: "#fbbf24", bright: "#fde68a", dim: "#785315", muted: "#c99a49", line: "#3b290b" },
@@ -513,7 +691,7 @@
     let activeHoloTimer = null;
     let holoPulse = 0;
 
-    function applyTheme(name) {
+    function applyTheme(name, persist = true) {
       const t = THEMES[name] || THEMES.green;
       curTheme = name in THEMES ? name : "green";
       const r = document.documentElement.style;
@@ -523,6 +701,7 @@
       r.setProperty("--dim", t.dim);
       r.setProperty("--muted", t.muted);
       r.setProperty("--line", t.line);
+      if (persist) saveUiPrefs({ theme: curTheme });
     }
 
     /* Cipher decrypt effect for ASCII banner */
@@ -552,8 +731,8 @@
     let activeFaceTimer = null;
 
     function mountFace() {
-      if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; }
-      if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
+      stopAllStages();
+      saveUiPrefs({ dockMode: "face" });
       const wrap = document.createElement("div");
       wrap.className = "ascii-stage";
       wrap.style.border = "0";
@@ -567,13 +746,13 @@
       const lbl = document.createElement("span");
       lbl.textContent = "LIVE_ASCII // FACE_SCAN  [gerak mouse / sentuh]";
       const ctrls = document.createElement("span");
-      ["donut", "globe", "cube"].forEach(m => {
+      ["clock", "donut", "globe", "cube"].forEach(m => {
         const b = document.createElement("button");
         b.className = "tty-action";
         b.style.marginRight = "6px";
         b.style.fontSize = "0.68rem";
         b.textContent = `[${m}]`;
-        b.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; } wrap.remove(); mountHolo(m); beep(760, 0.02); };
+        b.onclick = (ev) => { ev.stopPropagation(); if (m === "clock") mountClock(); else mountHolo(m); beep(760, 0.02); };
         ctrls.appendChild(b);
       });
       const bX = document.createElement("button");
@@ -582,7 +761,7 @@
       bX.style.fontSize = "0.68rem";
       bX.textContent = "[x]";
       const dock = document.getElementById("holo-dock");
-      bX.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; } dock.innerHTML = ""; dock.classList.remove("has-stage"); };
+      bX.onclick = (ev) => { ev.stopPropagation(); stopAllStages(); saveUiPrefs({ dockMode: "off" }); dock.innerHTML = ""; dock.classList.remove("has-stage"); };
       ctrls.appendChild(bX);
       head.appendChild(lbl); head.appendChild(ctrls);
 
@@ -592,6 +771,7 @@
       pre.style.lineHeight = "1.02";
       pre.style.letterSpacing = "0.02em";
       wrap.appendChild(head); wrap.appendChild(pre);
+      appendHud(wrap);
       dock.innerHTML = "";
       dock.appendChild(wrap);
       dock.classList.add("has-stage");
@@ -653,7 +833,8 @@
     }
 
     function mountHolo(mode = "donut") {
-      if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; }
+      stopAllStages();
+      saveUiPrefs({ dockMode: mode });
       const wrap = document.createElement("div");
       wrap.className = "ascii-stage";
       const head = document.createElement("div");
@@ -661,13 +842,13 @@
       const lbl = document.createElement("span");
       lbl.textContent = `HOLO://3D-${mode.toUpperCase()}  [drag untuk putar]`;
       const ctrls = document.createElement("span");
-      ["face", "donut", "globe", "cube"].forEach(m => {
+      ["face", "clock", "donut", "globe", "cube"].forEach(m => {
         const b = document.createElement("button");
         b.className = "tty-action";
         b.style.marginRight = "6px";
         b.style.fontSize = "0.68rem";
         b.textContent = `[${m}]`;
-        b.onclick = (ev) => { ev.stopPropagation(); if (m === "face") { if (activeHoloTimer) clearInterval(activeHoloTimer); wrap.remove(); mountFace(); return; } mode = m; lbl.textContent = `HOLO://3D-${m.toUpperCase()}  [drag untuk putar]`; beep(760, 0.02); };
+        b.onclick = (ev) => { ev.stopPropagation(); if (m === "face") { mountFace(); return; } if (m === "clock") { mountClock(); return; } mode = m; saveUiPrefs({ dockMode: m }); lbl.textContent = `HOLO://3D-${m.toUpperCase()}  [drag untuk putar]`; beep(760, 0.02); };
         ctrls.appendChild(b);
       });
       const bClose = document.createElement("button");
@@ -676,7 +857,7 @@
       bClose.style.fontSize = "0.68rem";
       bClose.textContent = "[x]";
       const dock = document.getElementById("holo-dock");
-      bClose.onclick = (ev) => { ev.stopPropagation(); if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; } dock.innerHTML = ""; dock.classList.remove("has-stage"); };
+      bClose.onclick = (ev) => { ev.stopPropagation(); stopAllStages(); saveUiPrefs({ dockMode: "off" }); dock.innerHTML = ""; dock.classList.remove("has-stage"); };
       ctrls.appendChild(bClose);
       head.appendChild(lbl); head.appendChild(ctrls);
 
@@ -685,6 +866,7 @@
       const foot = document.createElement("div");
       foot.className = "ascii-wave";
       wrap.appendChild(head); wrap.appendChild(pre); wrap.appendChild(foot);
+      appendHud(wrap);
       dock.innerHTML = "";
       dock.appendChild(wrap);
       dock.classList.add("has-stage");
@@ -815,9 +997,31 @@
     const STOP_ID = new Set(["yang","dan","di","ke","dari","ini","itu","ada","bisa","gak","tidak","nya","kalau","klo","saat","jika","mau","jadi","buat","dengan","untuk","pada","saya","user","tolong","perbaiki","masalah","error","bug","aplikasi","saku","dinas","sudah","belum","lagi","aja","dong","ya","kok","ketika"]);
     let pendingPatch = null;
     let bootTs = Date.now();
-    let matrixEnabled = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let soundEnabled = false;
+    const _initPrefs = loadUiPrefs();
+    let matrixEnabled = !!_initPrefs.matrix;
+    let soundEnabled = !!_initPrefs.sound;
     let audioCtx = null;
+
+    function keyClick() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = Math.floor(audioCtx.sampleRate * 0.014);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const filt = audioCtx.createBiquadFilter();
+        filt.type = "bandpass";
+        filt.frequency.value = 1800 + Math.random() * 500;
+        filt.Q.value = 1.6;
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.08;
+        src.connect(filt); filt.connect(gain); gain.connect(audioCtx.destination);
+        src.start();
+      } catch (_) {}
+    }
 
     function beep(freq = 640, dur = 0.03, vol = 0.03) {
       if (!soundEnabled) return;
@@ -1086,15 +1290,27 @@
           cmdNeofetch();
           return;
         }
+        if (cmd === "clock") {
+          mountClock();
+          print(`<span class="c-ok">[OK]</span> digital ASCII clock mounted.`);
+          return;
+        }
+        if (cmd === "zen") {
+          toggleZen();
+          print(`<span class="c-ok">[OK]</span> zen showcase toggled (tekan ESC utk kembali).`);
+          return;
+        }
         if (cmd === "matrix") {
           matrixEnabled = rest === "on" ? true : rest === "off" ? false : !matrixEnabled;
+          saveUiPrefs({ matrix: matrixEnabled });
           print(`<span class="c-ok">[OK]</span> matrix rain: <span class="c-hi">${matrixEnabled ? "ON" : "OFF"}</span>`);
           return;
         }
         if (cmd === "sound") {
           soundEnabled = rest === "on" ? true : rest === "off" ? false : !soundEnabled;
-          if (soundEnabled) beep(880, 0.05);
-          print(`<span class="c-ok">[OK]</span> terminal sound: <span class="c-hi">${soundEnabled ? "ON" : "OFF"}</span>`);
+          saveUiPrefs({ sound: soundEnabled });
+          if (soundEnabled) keyClick();
+          print(`<span class="c-ok">[OK]</span> mechanical sound: <span class="c-hi">${soundEnabled ? "ON" : "OFF"}</span>`);
           return;
         }
         if (cmd === "releases" || cmd === "ls") {
@@ -1176,7 +1392,9 @@
       const rows = [
         ["status", "ringkasan versi aktif, mode, AI & rilis", "status"],
         ["face", "live ASCII wajah interaktif tanpa background", "face"],
+        ["clock", "jam digital ASCII besar + tanggal Indonesia", "clock"],
         ["holo", "animasi 3D interaktif (donut / globe / cube)", "holo"],
+        ["zen", "mode showcase layar penuh (ESC utk keluar)", "zen"],
         ["glitch", "animasi dekripsi logo ASCII", "glitch"],
         ["theme", "ganti warna phosphor (green|amber|cyan|red)", "theme"],
         ["neofetch", "profil sistem & telemetri live", "neofetch"],
@@ -1926,12 +2144,17 @@
     }
 
     document.addEventListener("keydown", (ev) => {
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "l") {
+      if (ev.key === "Escape") {
+        const shell = document.querySelector(".shell");
+        if (shell && shell.classList.contains("zen-overlay")) toggleZen(false);
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "l") {
         ev.preventDefault();
         screen.innerHTML = "";
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
         ev.preventDefault();
         cmdInput.focus();
+      } else if (soundEnabled && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
+        keyClick();
       }
     });
 
@@ -1964,10 +2187,14 @@
         print(`<span class="c-dim boot-line">${esc(s)}</span>`);
         if (!reduced) await sleep(100);
       }
+      const prefs = loadUiPrefs();
+      applyTheme(prefs.theme, false);
       updateHeaderMode();
       await cmdStatus();
-      mountFace();
-      print(`<span class="c-dim">ketik <span class="c-cyan">help</span>, <span class="c-cyan">theme</span>, atau putar hologram 3D di atas pakai mouse/jari.</span><span class="typing-caret"></span>`);
+      if (prefs.dockMode === "clock") mountClock();
+      else if (prefs.dockMode === "donut" || prefs.dockMode === "globe" || prefs.dockMode === "cube") mountHolo(prefs.dockMode);
+      else if (prefs.dockMode !== "off") mountFace();
+      print(`<span class="c-dim">ketik <span class="c-cyan">help</span>, <span class="c-cyan">clock</span>, <span class="c-cyan">zen</span>, atau <span class="c-cyan">theme</span>. Preferensi visual tersimpan otomatis.</span><span class="typing-caret"></span>`);
       print("");
       cmdInput.focus();
     }
