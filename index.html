@@ -253,6 +253,49 @@
     .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .faq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .faq-item { margin-bottom: 0; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    .health-box, .ai-out, .log-box, .rel-info { overflow-wrap: anywhere; word-break: break-word; }
+
+    @media (max-width: 639px) {
+      body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+      .topbar { padding: 11px 12px; }
+      .brand h1 { font-size: 0.96rem; }
+      .brand small { font-size: 0.69rem; }
+      .brand-badge { width: 32px; height: 32px; font-size: 0.74rem; }
+      .icon-btn { padding: 8px 10px; min-height: 36px; }
+      .wrap { margin: 10px auto; padding: 0 10px; }
+      .card { padding: 13px; border-radius: 13px; margin-bottom: 10px; }
+      .stats { gap: 8px; margin-bottom: 10px; }
+      .stat { padding: 11px 12px; }
+      .stat-val { font-size: 1.24rem; }
+      input, textarea, select {
+        font-size: 16px;
+        min-height: 44px;
+        padding: 10px 12px;
+      }
+      textarea { min-height: 92px; }
+      .btn { min-height: 44px; padding: 10px 14px; font-size: 0.88rem; }
+      .btn-sm { min-height: 38px; padding: 7px 11px; font-size: 0.8rem; }
+      .btn-row { flex-direction: column; }
+      .btn-row .btn, .btn-row a.btn { width: 100%; }
+      .chip-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .chip-row::-webkit-scrollbar { display: none; }
+      .chip { flex: 0 0 auto; min-height: 36px; padding: 7px 13px; font-size: 0.78rem; }
+      .quick-grid { gap: 8px; }
+      .quick-tile { padding: 12px 11px; min-height: 68px; justify-content: center; }
+      .quick-tile strong { font-size: 0.82rem; }
+      .rel-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .rel-item > div:last-child { width: 100%; }
+      .rel-item .btn { flex: 1; }
+      .nav-btn { min-height: 48px; padding: 6px 2px; font-size: 0.7rem; }
+      .nav-btn svg { width: 21px; height: 21px; }
+    }
     @media (min-width: 640px) {
       .quick-grid { grid-template-columns: repeat(4, 1fr); }
     }
