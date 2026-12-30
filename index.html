@@ -355,7 +355,11 @@
         <div class="tty-title">admin@saku-dinas: ~/updates (tty0)</div>
       </div>
       <div class="head-r">
-        <span id="hdr-mode">mode: init</span>
+        <span id="hdr-ver">v--</span>
+        <span>|</span>
+        <span id="hdr-mode">init</span>
+        <span>|</span>
+        <span id="hdr-ai">ai:--</span>
         <span>|</span>
         <span id="hdr-clock">--:--:--</span>
       </div>
@@ -555,11 +559,37 @@
       if (token) h["Authorization"] = "Bearer " + token;
       return h;
     }
-    function utf8ToB64(str) { return btoa(unescape(encodeURIComponent(str))); }
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(String(str));
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+
+    function parseJsonLoose(rawText) {
+      const cleaned = String(rawText || "").trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+      return JSON.parse(cleaned);
+    }
+
+    function progressBar(pct, width = 12) {
+      const filled = Math.max(0, Math.min(width, Math.round((pct / 100) * width)));
+      return `[${"█".repeat(filled)}${"░".repeat(width - filled)}] ${pct}%`;
+    }
 
     function updateHeaderMode() {
       const c = loadCfg();
-      document.getElementById("hdr-mode").textContent = c.ghToken ? "mode: rw-full" : "mode: read-only";
+      const modeEl = document.getElementById("hdr-mode");
+      const aiEl = document.getElementById("hdr-ai");
+      const verEl = document.getElementById("hdr-ver");
+      if (modeEl) modeEl.textContent = c.ghToken ? "rw-full" : "read-only";
+      if (aiEl) aiEl.textContent = c.gemKey ? "ai:ok" : "ai:unset";
+      if (verEl) verEl.textContent = currentManifest ? `v${currentManifest.version}` : "v--";
     }
 
     function copyText(txt, label = "copied") {
@@ -719,28 +749,53 @@
     }
 
     function printHelp() {
-      print(`<span class="c-hi">AVAILABLE COMMANDS:</span>
-  <span class="c-cyan">status</span>                ringkasan versi aktif, mode, AI &amp; rilis
-  <span class="c-cyan">releases</span>              daftar semua rilis GitHub + tombol rollback
-  <span class="c-cyan">check</span>                 uji ketersediaan version.json &amp; patch.zip
-  <span class="c-cyan">ping</span>                  tes koneksi repo, github token, gemini api
-  <span class="c-cyan">notes</span>                 lihat pengumuman update aktif
-  <span class="c-cyan">notes set &lt;teks&gt;</span>      ubah pengumuman update langsung ke GitHub
-  <span class="c-cyan">rollback &lt;tag&gt;</span>        kembalikan versi aktif ke tag lama (mis: v1.4.4)
-  <span class="c-cyan">patch &lt;keluhan&gt;</span>       AI perbaiki kode + build PATCH.zip + push GitHub!
-  <span class="c-cyan">ai &lt;keluhan&gt;</span>          analisa keluhan user + draf WA via Gemini AI
-  <span class="c-cyan">wa</span>                    bagikan info &amp; link patch terbaru ke WhatsApp
-  <span class="c-cyan">faq</span>                   daftar jawaban siap salin / kirim WA
-  <span class="c-cyan">tickets</span>               lihat riwayat keluhan lokal (tickets clear utk hapus)
-  <span class="c-cyan">config</span>                lihat konfigurasi tersimpan (disamarkan)
-  <span class="c-cyan">set &lt;k&gt; &lt;val&gt;</span>         k = repo | src | token | key | model | pin
-  <span class="c-cyan">neofetch</span>              profil sistem &amp; telemetri live
-  <span class="c-cyan">matrix [on|off]</span>       nyalakan/matikan efek hujan matrix latar
-  <span class="c-cyan">sound [on|off]</span>        nyalakan/matikan suara beep terminal
-  <span class="c-cyan">wipe</span> / <span class="c-cyan">lock</span> / <span class="c-cyan">clear</span>   hapus kunci / kunci PIN / bersihkan layar
-
-<span class="c-dim"># catatan: mode web (HP) untuk pantau, analisa, WA &amp; rollback.
-# edit kode asli &amp; build PATCH.zip dilakukan di shortcut SD ADMIN (Desktop laptop).</span>`);
+      const rows = [
+        ["status", "ringkasan versi aktif, mode, AI & rilis", "status"],
+        ["neofetch", "profil sistem & telemetri live", "neofetch"],
+        ["releases", "daftar semua rilis GitHub + rollback", "releases"],
+        ["check", "uji ketersediaan version.json & patch.zip", "check"],
+        ["ping", "tes koneksi repo, github token, gemini api", "ping"],
+        ["notes", "lihat pengumuman (notes set <teks> utk ubah)", "notes"],
+        ["rollback <tag>", "kembalikan versi aktif ke tag lama", null],
+        ["patch <keluhan>", "AI perbaiki kode + build ZIP + push GitHub!", null],
+        ["ai <keluhan>", "analisa keluhan user + draf WA", null],
+        ["wa", "bagikan info & link patch ke WhatsApp", "wa"],
+        ["faq", "daftar jawaban siap salin / kirim WA", "faq"],
+        ["tickets", "riwayat keluhan lokal (tickets clear)", "tickets"],
+        ["config", "lihat konfigurasi tersimpan (disamarkan)", "config"],
+        ["set <k> <val>", "k = repo | src | token | key | model | pin", null],
+        ["matrix", "nyalakan/matikan efek hujan matrix", "matrix"],
+        ["sound", "nyalakan/matikan suara beep terminal", "sound"],
+        ["lock", "kunci terminal dengan PIN lokal", "lock"],
+        ["wipe", "hapus semua token & API key lokal", "wipe"],
+        ["clear", "bersihkan layar (shortcut Ctrl+L)", "clear"],
+      ];
+      print(`<span class="c-hi">AVAILABLE COMMANDS</span> <span class="c-dim">(tap perintah untuk langsung jalan):</span>`);
+      rows.forEach(([label, desc, execCmd]) => {
+        const div = print("");
+        if (execCmd) {
+          const btn = document.createElement("button");
+          btn.className = "tty-action";
+          btn.style.minWidth = "17ch";
+          btn.style.textAlign = "left";
+          btn.textContent = label;
+          btn.onclick = () => runCmd(execCmd);
+          div.appendChild(btn);
+        } else {
+          const sp = document.createElement("span");
+          sp.className = "c-cyan";
+          sp.style.display = "inline-block";
+          sp.style.minWidth = "17ch";
+          sp.style.marginRight = "12px";
+          sp.textContent = label;
+          div.appendChild(sp);
+        }
+        const d = document.createElement("span");
+        d.className = "c-muted";
+        d.textContent = desc;
+        div.appendChild(d);
+      });
+      print(`<span class="c-dim">shortcuts: Tab autocomplete · ↑/↓ riwayat · Ctrl+L clear · Ctrl+K fokus input</span>`);
     }
 
     function cmdNeofetch() {
@@ -811,7 +866,11 @@
           act.innerHTML += `<a class="tty-link" href="${zip.browser_download_url}" target="_blank" rel="noopener">[zip]</a>`;
         }
         if (!aktif) {
-          act.innerHTML += `<button class="tty-action warn" onclick="runCmd('rollback ${esc(tag)}')">[rollback]</button>`;
+          const rbBtn = document.createElement("button");
+          rbBtn.className = "tty-action warn";
+          rbBtn.textContent = "[rollback]";
+          rbBtn.addEventListener("click", () => runCmd(`rollback ${tag}`));
+          act.appendChild(rbBtn);
         }
         row.appendChild(act);
       });
@@ -1040,7 +1099,13 @@
       });
       if (!r.ok) throw new Error(`gagal baca ${path} dari ${srcRepo} (HTTP ${r.status})`);
       const d = await r.json();
-      return { content: b64ToUtf8(d.content), sha: d.sha };
+      if (d.content) return { content: b64ToUtf8(d.content), sha: d.sha };
+      if (d.download_url) {
+        const rawRes = await fetch(d.download_url, { headers: ghHeaders(token), cache: "no-store" });
+        if (!rawRes.ok) throw new Error(`gagal unduh isi ${path} (HTTP ${rawRes.status})`);
+        return { content: await rawRes.text(), sha: d.sha };
+      }
+      throw new Error(`isi file ${path} kosong dari GitHub API.`);
     }
 
     async function putSrcFile(srcRepo, token, path, content, sha, message) {
@@ -1064,11 +1129,13 @@
       if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
       if (!complaint) throw new Error("gunakan: patch <keluhan user>");
 
-      const statusLine = print(`<span class="c-dim">[1/3] pulling private source from ${esc(c.srcRepo)}...</span>`);
+      const statusLine = print(`<span class="c-dim">${progressBar(15)} pulling private source from ${esc(c.srcRepo)}...</span>`);
       const fileObjs = {};
       const filesMap = {};
-      for (const fn of SRC_ALLOWED_PY) {
-        const f = await getSrcFile(c.srcRepo, c.ghToken, fn);
+      const fetched = await Promise.all(
+        SRC_ALLOWED_PY.map(async (fn) => [fn, await getSrcFile(c.srcRepo, c.ghToken, fn)])
+      );
+      for (const [fn, f] of fetched) {
         fileObjs[fn] = f;
         filesMap[fn] = f.content;
       }
@@ -1078,7 +1145,7 @@
       const curVer = vm ? vm[1] : "1.4.4";
       const nextVer = bumpPatchVersion(curVer);
 
-      statusLine.innerHTML = `<span class="c-dim">[2/3] gemini analyzing code &amp; crafting patch (v${esc(curVer)} -> v${esc(nextVer)})...</span>`;
+      statusLine.innerHTML = `<span class="c-dim">${progressBar(55)} gemini analyzing code &amp; crafting patch (v${esc(curVer)} -> v${esc(nextVer)})...</span>`;
       const snippets = pickSnippets(filesMap, complaint);
       const sys = (
         "Anda adalah engineer Python senior untuk aplikasi Saku Dinas. Buat perbaikan kode MINIMAL dan AMAN berdasarkan keluhan user.\n" +
@@ -1105,7 +1172,7 @@
         if (![404, 429, 500, 503].includes(r.status)) break;
       }
       if (!data) throw new Error("Gemini gagal: " + lastErr);
-      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      const parsed = parseJsonLoose(data.candidates[0].content.parts[0].text);
       const edits = parsed.edits || [];
       if (!edits.length) {
         statusLine.innerHTML = `<span class="c-warn">[NO EDITS]</span> ${esc(parsed.diagnosis || "Tidak ada perubahan kode yang diperlukan.")}`;
@@ -1152,7 +1219,7 @@
         touched: Array.from(touched),
       };
 
-      statusLine.innerHTML = `<span class="c-ok">[3/3] PATCH READY -> v${esc(nextVer)}</span>
+      statusLine.innerHTML = `<span class="c-ok">${progressBar(100)} PATCH READY -> v${esc(nextVer)}</span>
 <span class="c-warn">// diagnosis:</span> ${esc(parsed.diagnosis || "-")}
 <span class="c-warn">// summary  :</span> ${esc(parsed.summary || "-")}
 <span class="c-warn">// files    :</span> ${esc(pendingPatch.touched.join(", "))}
@@ -1203,15 +1270,32 @@
         const zipBytes = buildZipBytes(zipEntries);
         const patchSha256 = await sha256BytesHex(zipBytes);
 
-        log.innerHTML = `<span class="c-dim">creating GitHub Release v${esc(p.nextVer)} on ${esc(c.repo)}...</span>`;
+        log.innerHTML = `<span class="c-dim">${progressBar(75)} publishing GitHub Release ${esc("v" + p.nextVer)} on ${esc(c.repo)}...</span>`;
         const tag = `v${p.nextVer}`;
+        let relData = null;
         const relRes = await fetch(`https://api.github.com/repos/${c.repo}/releases`, {
           method: "POST",
           headers: { ...ghHeaders(c.ghToken), "Content-Type": "application/json" },
           body: JSON.stringify({ tag_name: tag, name: `Saku Dinas ${tag}`, body: p.notes, make_latest: "true" }),
         });
-        if (!relRes.ok) throw new Error(`gagal buat release ${tag} (HTTP ${relRes.status})`);
-        const relData = await relRes.json();
+        if (relRes.ok) {
+          relData = await relRes.json();
+        } else if (relRes.status === 422) {
+          const exRes = await fetch(`https://api.github.com/repos/${c.repo}/releases/tags/${encodeURIComponent(tag)}`, {
+            headers: ghHeaders(c.ghToken),
+          });
+          if (!exRes.ok) throw new Error(`release ${tag} sudah ada tapi gagal dibaca (HTTP ${exRes.status})`);
+          relData = await exRes.json();
+          const oldAsset = (relData.assets || []).find(a => a.name === zipName);
+          if (oldAsset && oldAsset.id) {
+            await fetch(`https://api.github.com/repos/${c.repo}/releases/assets/${oldAsset.id}`, {
+              method: "DELETE",
+              headers: ghHeaders(c.ghToken),
+            });
+          }
+        } else {
+          throw new Error(`gagal buat release ${tag} (HTTP ${relRes.status})`);
+        }
         const uploadUrl = String(relData.upload_url || "").replace(/\{.*$/, "") + `?name=${encodeURIComponent(zipName)}`;
 
         const upRes = await fetch(uploadUrl, {
@@ -1267,7 +1351,7 @@
         if (![404, 429, 500, 503].includes(r.status)) break;
       }
       if (!data) throw new Error(lastErr || "no response");
-      const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
+      const parsed = parseJsonLoose(data.candidates[0].content.parts[0].text);
       el.innerHTML = `<span class="c-ok">[GEMINI OK]</span>
 <span class="c-warn">// diagnosis</span>
 <span class="c-muted">${esc(parsed.analysis || "-")}</span>
@@ -1409,9 +1493,19 @@
         ev.preventDefault();
         const cur = cmdInput.value.trim().toLowerCase();
         const m = COMMANDS.find(c => c.startsWith(cur));
-        if (m) cmdInput.value = m + " ";
+        if (m) { cmdInput.value = m + " "; updateSuggest(); }
       }
     }
+
+    document.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "l") {
+        ev.preventDefault();
+        screen.innerHTML = "";
+      } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        cmdInput.focus();
+      }
+    });
 
     async function unlock() {
       const pin = document.getElementById("pin-input").value.trim();
