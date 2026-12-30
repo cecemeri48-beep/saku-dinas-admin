@@ -2,343 +2,519 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <meta name="theme-color" content="#14532d">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#154c2e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Admin Saku Dinas">
-  <title>Panel Admin Saku Dinas (Online)</title>
+  <title>Admin Saku Dinas</title>
   <style>
     :root {
-      --green: #14532d;
-      --green-2: #15803d;
-      --green-soft: #ecfdf5;
-      --green-line: #bbf7d0;
-      --gold: #facc15;
-      --gold-dark: #92400e;
-      --gold-soft: #fffbeb;
-      --red: #dc2626;
-      --red-soft: #fef2f2;
-      --bg: #f1f5f2;
-      --card: #ffffff;
-      --line: #d9e3dc;
-      --text: #0f172a;
-      --muted: #64748b;
-      --radius: 14px;
+      --bg: #f4f5f3;
+      --surface: #ffffff;
+      --surface-2: #f8f9f8;
+      --line: #dce1dc;
+      --line-strong: #c5ccc6;
+      --ink: #161b18;
+      --ink-2: #49524c;
+      --ink-3: #6a736d;
+      --brand: #154c2e;
+      --brand-hover: #0f3a23;
+      --brand-soft: #eef5f0;
+      --warn: #b45309;
+      --warn-soft: #fef6e7;
+      --danger: #b91c1c;
+      --danger-soft: #fdf2f2;
+      --wa: #16803d;
+      --r: 10px;
     }
+
     * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
       background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding-bottom: 84px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
     }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+    /* Header */
     .topbar {
-      background: linear-gradient(135deg, #14532d 0%, #166534 100%);
-      color: #fff;
-      padding: 13px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
       z-index: 30;
-      box-shadow: 0 3px 12px rgba(20, 83, 45, 0.22);
     }
     .topbar-inner {
-      max-width: 780px;
+      max-width: 1200px;
       margin: 0 auto;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: var(--red); border: 2px solid var(--gold);
-      color: #fff; font-weight: 800; font-size: 0.8rem;
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 30px; height: 30px;
+      border-radius: 7px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
-    .brand h1 { margin: 0; font-size: 1rem; line-height: 1.2; font-weight: 800; }
-    .brand small { opacity: 0.88; font-size: 0.72rem; display: block; }
-    .icon-btn {
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.28);
-      color: #fff;
-      border-radius: 9px;
-      padding: 7px 11px;
-      font-size: 0.78rem;
+    .brand-title {
+      font-size: 0.94rem;
       font-weight: 700;
-      cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .icon-btn:active { transform: scale(0.97); }
-    .wrap { max-width: 780px; margin: 14px auto; padding: 0 12px; }
-    .tab-panel { display: none; animation: fadeIn 0.16s ease; }
-    .tab-panel.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      display: none;
+    }
 
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
-    .stat {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 13px;
-      box-shadow: 0 1px 4px rgba(20,83,45,0.04);
+    /* Container & Tabs */
+    .wrap {
+      max-width: 1200px;
+      margin: 12px auto;
+      padding: 0 12px;
     }
-    .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
-    .stat-val { font-size: 1.38rem; font-weight: 800; color: var(--green); margin-top: 3px; }
-    .stat-sub { font-size: 0.76rem; color: #475569; margin-top: 3px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 2px 0 10px;
+    }
+    .section-head h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .section-head span {
+      font-size: 0.76rem;
+      color: var(--ink-3);
+    }
+
+    /* Cards & Grids */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 11px 13px;
+    }
+    .stat-k {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-3);
+    }
+    .stat-v {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      color: var(--ink);
+    }
+    .stat-d {
+      font-size: 0.75rem;
+      color: var(--ink-2);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
 
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 15px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 4px rgba(20,83,45,0.04);
+      border-radius: var(--r);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
     }
     .card h2 {
-      margin: 0 0 8px;
-      font-size: 0.96rem;
-      color: var(--green);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
     }
-    .hint { font-size: 0.79rem; color: var(--muted); margin: 0 0 10px; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 999px;
-      font-size: 0.72rem; font-weight: 700;
+    .note {
+      margin: 0 0 10px;
+      font-size: 0.79rem;
+      color: var(--ink-2);
     }
-    .b-ok { background: #dcfce7; color: #166534; }
-    .b-warn { background: #fef3c7; color: #92400e; }
-    .b-err { background: #fee2e2; color: #991b1b; }
-    .b-gray { background: #f1f5f9; color: #475569; }
 
-    label { display: block; font-size: 0.8rem; font-weight: 700; margin: 10px 0 4px; color: #334155; }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .field-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
+    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+
+    /* Status Pill */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-ok { background: var(--brand-soft); color: var(--brand); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); }
+    .pill-err { background: var(--danger-soft); color: var(--danger); }
+    .pill-muted { background: #eff1ef; color: var(--ink-2); }
+
+    /* Form Elements */
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin: 10px 0 4px;
+    }
     input, textarea, select {
-      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
-      border-radius: 10px; font-size: 0.92rem; font-family: inherit; background: #fff;
-      color: var(--text);
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 16px; /* Prevents iOS Safari zoom */
+      min-height: 44px;
     }
+    textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
     input:focus, textarea:focus, select:focus {
-      outline: none; border-color: var(--green-2);
-      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14);
+      outline: 2px solid var(--brand);
+      outline-offset: -1px;
+      border-color: var(--brand);
     }
-    textarea { min-height: 82px; resize: vertical; }
 
+    /* Buttons */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 10px 14px; border-radius: 10px; border: 1px solid transparent;
-      font-size: 0.85rem; font-weight: 700; cursor: pointer; text-decoration: none;
-      transition: transform 0.08s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
     }
-    .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--green-2); color: #fff; }
-    .btn-warn { background: #d97706; color: #fff; }
-    .btn-outline { background: #fff; color: var(--green); border-color: #cbd5e1; }
-    .btn-wa { background: #16a34a; color: #fff; }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 0.77rem; border-radius: 8px; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--surface); color: var(--danger); border-color: #eababa; }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+    .btn-outline:hover { background: var(--surface-2); }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.78rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .quick-tile {
+    /* Quick Actions Row */
+    .quick-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .quick-item {
       border: 1px solid var(--line);
-      background: #f8faf9;
-      border-radius: 12px;
-      padding: 12px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 10px 12px;
       text-align: left;
       cursor: pointer;
-      color: var(--text);
-      text-decoration: none;
-      display: flex; flex-direction: column; gap: 3px;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      color: var(--ink);
     }
-    .quick-tile:hover { border-color: var(--green-2); background: var(--green-soft); }
-    .quick-tile strong { font-size: 0.84rem; color: var(--green); }
-    .quick-tile span { font-size: 0.73rem; color: var(--muted); }
+    .quick-item:hover { border-color: var(--brand); background: var(--brand-soft); }
+    .quick-item strong { font-size: 0.82rem; font-weight: 700; color: var(--ink); }
+    .quick-item span { font-size: 0.72rem; color: var(--ink-3); }
 
-    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+    /* Release Rows */
+    .rel-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .rel-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .rel-meta strong { font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+    .rel-meta small { display: block; color: var(--ink-3); font-size: 0.75rem; margin-top: 2px; }
+    .rel-btns { display: flex; gap: 8px; }
+    .rel-btns .btn { flex: 1; }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
     .chip {
-      background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
-      border-radius: 999px; padding: 5px 10px; font-size: 0.75rem; font-weight: 600;
+      flex: 0 0 auto;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 36px;
+      font-size: 0.78rem;
+      font-weight: 600;
       cursor: pointer;
     }
-    .chip:hover { background: var(--green-soft); border-color: var(--green-2); color: var(--green); }
+    .chip:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
 
-    .rel-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 0; border-bottom: 1px solid #e2e8f0;
+    /* Output Blocks */
+    .result-box {
+      display: none;
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
     }
-    .rel-item:last-child { border-bottom: 0; }
-    .rel-info strong { font-size: 0.94rem; }
-    .rel-info small { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
-
-    .ai-box {
-      margin-top: 12px; padding: 13px; border-radius: 12px;
-      background: var(--green-soft); border: 1px solid var(--green-line); display: none;
+    .out-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ink-3);
+      margin: 10px 0 4px;
     }
-    .ai-out {
-      background: #fff; border: 1px solid #d1fae5; border-radius: 9px;
-      padding: 10px; font-size: 0.85rem; white-space: pre-wrap; margin-top: 5px;
-    }
-
-    .faq-item {
+    .out-label:first-child { margin-top: 0; }
+    .out-text {
+      background: var(--surface-2);
       border: 1px solid var(--line);
-      border-radius: 11px;
-      padding: 11px 12px;
-      margin-bottom: 8px;
-      background: #fafcfb;
-    }
-    .faq-item strong { display: block; font-size: 0.86rem; color: var(--green); margin-bottom: 4px; }
-    .faq-item p { margin: 0 0 8px; font-size: 0.82rem; color: #334155; white-space: pre-line; }
-
-    .health-box {
-      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
-      background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.8rem; display: none;
-    }
-    .hist-item {
-      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px;
-      margin-top: 8px; background: #fff; font-size: 0.82rem;
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
     .log-box {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;
-      padding: 9px 10px; font-size: 0.77rem; color: #334155;
-      max-height: 150px; overflow-y: auto; white-space: pre-wrap;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 0.77rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--ink-2);
+      max-height: 200px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .status-strip {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
     }
 
-    /* Bottom Navigation */
-    .bottom-nav {
+    /* FAQ & History */
+    .faq-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .faq-card strong { font-size: 0.86rem; color: var(--ink); display: block; margin-bottom: 3px; }
+    .faq-card p { margin: 0; font-size: 0.81rem; color: var(--ink-2); }
+
+    .hist-item {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 0;
+      font-size: 0.82rem;
+    }
+    .hist-item:last-child { border-bottom: 0; padding-bottom: 0; }
+
+    /* Navigation: Mobile Bottom Bar */
+    .nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
-      background: #fff;
+      background: var(--surface);
       border-top: 1px solid var(--line);
-      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
       z-index: 40;
-      display: flex;
-      justify-content: center;
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     }
-    .bottom-nav-inner {
-      width: 100%; max-width: 780px;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
     }
     .nav-btn {
-      background: transparent; border: 0; padding: 5px 2px;
-      color: var(--muted); font-size: 0.68rem; font-weight: 700;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      cursor: pointer; border-radius: 10px;
+      background: transparent;
+      border: 0;
+      border-radius: 8px;
+      min-height: 48px;
+      padding: 5px 2px;
+      color: var(--ink-3);
+      font-family: inherit;
+      font-size: 0.69rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
     }
-    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .nav-btn.active { color: var(--green); background: var(--green-soft); }
+    .nav-btn svg {
+      width: 20px; height: 20px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .nav-btn.active { color: var(--brand); background: var(--brand-soft); font-weight: 700; }
 
+    /* Toast & Lock */
     #toast {
-      position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%);
-      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
-      font-size: 0.83rem; max-width: 92vw; display: none; z-index: 80;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.22); text-align: center;
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: #161b18;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      max-width: 92vw;
+      display: none;
+      z-index: 80;
+      text-align: center;
     }
     #lock-screen {
-      position: fixed; inset: 0; background: linear-gradient(160deg, #14532d 0%, #052e16 100%);
-      color: #fff; display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
     }
     .lock-card {
-      background: #fff; color: var(--text); width: 100%; max-width: 340px;
-      border-radius: 18px; padding: 24px; text-align: center;
-      box-shadow: 0 20px 44px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 22px;
     }
-    .field-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
-    .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .faq-item { margin-bottom: 0; }
-    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-    .health-box, .ai-out, .log-box, .rel-info { overflow-wrap: anywhere; word-break: break-word; }
 
-    @media (max-width: 639px) {
-      body { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
-      .topbar { padding: 11px 12px; }
-      .brand h1 { font-size: 0.96rem; }
-      .brand small { font-size: 0.69rem; }
-      .brand-badge { width: 32px; height: 32px; font-size: 0.74rem; }
-      .icon-btn { padding: 8px 10px; min-height: 36px; }
-      .wrap { margin: 10px auto; padding: 0 10px; }
-      .card { padding: 13px; border-radius: 13px; margin-bottom: 10px; }
-      .stats { gap: 8px; margin-bottom: 10px; }
-      .stat { padding: 11px 12px; }
-      .stat-val { font-size: 1.24rem; }
-      input, textarea, select {
-        font-size: 16px;
-        min-height: 44px;
-        padding: 10px 12px;
-      }
-      textarea { min-height: 92px; }
-      .btn { min-height: 44px; padding: 10px 14px; font-size: 0.88rem; }
-      .btn-sm { min-height: 38px; padding: 7px 11px; font-size: 0.8rem; }
-      .btn-row { flex-direction: column; }
-      .btn-row .btn, .btn-row a.btn { width: 100%; }
-      .chip-row {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding-bottom: 4px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .chip-row::-webkit-scrollbar { display: none; }
-      .chip { flex: 0 0 auto; min-height: 36px; padding: 7px 13px; font-size: 0.78rem; }
-      .quick-grid { gap: 8px; }
-      .quick-tile { padding: 12px 11px; min-height: 68px; justify-content: center; }
-      .quick-tile strong { font-size: 0.82rem; }
-      .rel-item { flex-direction: column; align-items: flex-start; gap: 8px; }
-      .rel-item > div:last-child { width: 100%; }
-      .rel-item .btn { flex: 1; }
-      .nav-btn { min-height: 48px; padding: 6px 2px; font-size: 0.7rem; }
-      .nav-btn svg { width: 21px; height: 21px; }
+    /* Mobile Stacked Actions */
+    @media (max-width: 519px) {
+      .actions { flex-direction: column; }
+      .actions .btn, .actions a.btn { width: 100%; }
     }
+
+    /* Tablet */
     @media (min-width: 640px) {
-      .quick-grid { grid-template-columns: repeat(4, 1fr); }
+      body { font-size: 14px; }
+      input, textarea, select { font-size: 0.88rem; min-height: 40px; }
+      .quick-list { grid-template-columns: repeat(4, 1fr); }
+      .rel-row { flex-direction: row; align-items: center; justify-content: space-between; }
+      .rel-btns .btn { flex: 0 0 auto; }
     }
+
+    /* Desktop Sidebar Layout */
     @media (min-width: 900px) {
-      body { padding-bottom: 24px; padding-left: 224px; }
-      .topbar { padding-left: 240px; }
-      .topbar-inner { max-width: 1180px; }
-      .wrap { max-width: 1180px; margin: 18px auto; padding: 0 22px; }
-      .bottom-nav {
-        top: 0; right: auto; bottom: 0; width: 224px;
+      body { padding-bottom: 24px; padding-left: 220px; }
+      .topbar-inner { padding: 12px 24px; }
+      .brand-sub { display: block; }
+      .wrap { margin: 18px auto; padding: 0 24px; }
+      .stats { grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+      .two-col { grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+      .field-grid { grid-template-columns: 1fr 1fr; }
+      .faq-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .card { padding: 18px; margin-bottom: 14px; }
+      .nav {
+        top: 0; right: auto; bottom: 0; width: 220px;
         border-top: 0; border-right: 1px solid var(--line);
-        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
-        padding: 78px 12px 16px;
-        align-items: flex-start;
+        padding: 18px 12px;
       }
-      .bottom-nav-inner {
-        grid-template-columns: 1fr;
-        gap: 6px;
-      }
+      .nav-inner { grid-template-columns: 1fr; gap: 4px; margin-top: 52px; }
       .nav-btn {
         flex-direction: row;
         justify-content: flex-start;
         gap: 10px;
-        padding: 11px 14px;
-        font-size: 0.88rem;
+        min-height: 42px;
+        padding: 9px 12px;
+        font-size: 0.86rem;
       }
-      .nav-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
-      .stats { grid-template-columns: repeat(4, 1fr); }
-      .field-grid { grid-template-columns: 1fr 1fr; }
-      .two-col { grid-template-columns: 1.25fr 1fr; align-items: start; }
-      .faq-grid { grid-template-columns: 1fr 1fr; }
+      #toast { bottom: 20px; left: calc(50% + 110px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
   <div id="lock-screen">
     <div class="lock-card">
-      <div class="brand-badge" style="width:52px;height:52px;font-size:1rem;margin:0 auto 12px;">SD</div>
-      <h2 style="margin:0 0 6px;color:var(--green);">Panel Admin Terkunci</h2>
-      <p class="hint">Masukkan PIN Admin Anda untuk melanjutkan.</p>
-      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN Admin" style="text-align:center;font-size:1.15rem;letter-spacing:0.25em;">
-      <div class="btn-row" style="margin-top:12px;">
-        <button class="btn btn-primary" style="width:100%;" onclick="bukaKunci()">Buka Panel</button>
+      <div class="brand-mark" style="margin-bottom:12px;">SD</div>
+      <h2 style="margin:0 0 4px;font-size:1.05rem;">Masukkan PIN Admin</h2>
+      <p class="note">Kunci lokal untuk browser perangkat ini.</p>
+      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN" style="text-align:center;letter-spacing:0.25em;">
+      <div class="actions">
+        <button class="btn btn-primary" style="width:100%;" onclick="bukaKunci()">Buka</button>
       </div>
     </div>
   </div>
@@ -346,150 +522,169 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-badge">SD</div>
+        <div class="brand-mark">SD</div>
         <div>
-          <h1>Admin Saku Dinas</h1>
-          <small>Kontrol HP &amp; Laptop · Data user tetap lokal</small>
+          <div class="brand-title">Admin Saku Dinas</div>
+          <div class="brand-sub">Kontrol rilis GitHub &amp; keluhan user</div>
         </div>
       </div>
-      <button class="icon-btn" onclick="muatStatus()" title="Muat ulang status terbaru">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <button class="btn btn-outline btn-sm" onclick="muatStatus()" aria-label="Muat ulang status">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
         Segarkan
       </button>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- TAB 1: BERANDA -->
+    <!-- BERANDA -->
     <section class="tab-panel active" id="tab-home">
+      <div class="section-head">
+        <h1>Ringkasan</h1>
+        <span id="last-sync">Belum dimuat</span>
+      </div>
+
       <div class="stats">
         <div class="stat">
-          <div class="stat-label">Versi Aktif GitHub</div>
-          <div class="stat-val" id="st-ver">...</div>
-          <div class="stat-sub" id="st-date">Mengecek...</div>
+          <div class="stat-k">Versi Aktif</div>
+          <div class="stat-v" id="st-ver">-</div>
+          <div class="stat-d" id="st-date">Mengecek GitHub</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Status Kontrol</div>
-          <div class="stat-val" id="st-conn" style="font-size:0.98rem;margin-top:7px;">...</div>
-          <div class="stat-sub" id="st-ai">AI: -</div>
+          <div class="stat-k">Mode Kontrol</div>
+          <div class="stat-v" id="st-conn" style="font-size:0.95rem;margin-top:5px;">-</div>
+          <div class="stat-d" id="st-repo">cecemeri48-beep</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Asisten AI</div>
+          <div class="stat-v" id="st-ai" style="font-size:0.95rem;margin-top:5px;">-</div>
+          <div class="stat-d" id="st-model">Gemini</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Jumlah Rilis</div>
+          <div class="stat-v" id="st-rel-count">-</div>
+          <div class="stat-d">GitHub Releases</div>
         </div>
       </div>
 
       <div class="card">
-        <h2>Aksi Cepat</h2>
-        <div class="quick-grid">
-          <button class="quick-tile" onclick="cekKesehatanLink()">
-            <strong>Cek Link Update</strong>
-            <span>Pastikan file patch bisa diunduh</span>
+        <div class="card-head"><h2>Aksi Cepat</h2></div>
+        <div class="quick-list">
+          <button class="quick-item" onclick="cekKesehatanLink()">
+            <strong>Cek Link Patch</strong>
+            <span>Pastikan URL aktif</span>
           </button>
-          <button class="quick-tile" onclick="kirimInfoWa()">
-            <strong>Info ke WA</strong>
-            <span>Kirim link update terbaru</span>
+          <button class="quick-item" onclick="kirimInfoWa()">
+            <strong>Bagikan ke WA</strong>
+            <span>Kirim link update</span>
           </button>
-          <button class="quick-tile" onclick="pindahTab('ai')">
-            <strong>Tanya Gemini AI</strong>
-            <span>Analisa keluhan user</span>
+          <button class="quick-item" onclick="pindahTab('ai')">
+            <strong>Tanya Keluhan</strong>
+            <span>Draft balasan WA</span>
           </button>
-          <button class="quick-tile" onclick="pindahTab('rilis')">
-            <strong>Rollback Rilis</strong>
-            <span>Balik ke versi aman</span>
+          <button class="quick-item" onclick="pindahTab('rilis')">
+            <strong>Rollback</strong>
+            <span>Aktifkan versi lama</span>
           </button>
         </div>
-        <div class="health-box" id="health-box"></div>
+        <div class="status-strip" id="health-box"></div>
       </div>
 
       <div class="two-col">
         <div class="card" style="margin-bottom:0;">
-          <h2>Pengumuman / Catatan Update Aktif</h2>
-          <p class="hint">Teks ini muncul di banner hijau pada aplikasi Saku Dinas semua user yang sedang online.</p>
-          <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
-          <div class="btn-row">
+          <div class="card-head"><h2>Pengumuman Update</h2></div>
+          <p class="note">Tampil di banner hijau pada aplikasi Saku Dinas user saat ada versi baru.</p>
+          <textarea id="inp-notes" placeholder="Catatan versi aktif..."></textarea>
+          <div class="actions">
             <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
             <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
-            <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">Buka GitHub</a>
+            <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener">GitHub</a>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:0;">
-          <h2>Catatan Aktivitas</h2>
-          <div class="log-box" id="log-box" style="max-height:190px;">Panel siap digunakan.</div>
+          <div class="card-head"><h2>Log Aktivitas</h2></div>
+          <div class="log-box" id="log-box">Siap.</div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: RILIS & ROLLBACK -->
+    <!-- RILIS -->
     <section class="tab-panel" id="tab-rilis">
-      <div class="card">
-        <h2>
-          <span>Riwayat Rilis &amp; Rollback</span>
-          <a class="btn btn-outline btn-sm" id="link-releases-2" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">GitHub</a>
-        </h2>
-        <p class="hint">Kalau versi terbaru bermasalah, tekan <strong>Jadikan Aktif</strong> pada versi lama yang stabil agar semua user kembali aman.</p>
-        <div id="rel-list"><p class="hint">Memuat daftar rilis...</p></div>
+      <div class="section-head">
+        <h1>Riwayat Rilis</h1>
+        <a href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank" rel="noopener" id="link-releases-2" style="font-size:0.78rem;color:var(--brand);font-weight:600;">Buka di GitHub</a>
       </div>
-
       <div class="card">
-        <h2>Checklist Rilis dari Laptop</h2>
-        <p class="hint" style="margin-bottom:4px;">Untuk membuat versi kode baru (mis. `v1.4.5`), buka shortcut merah <strong>Panel Admin Saku Dinas</strong> di Desktop laptop Anda → klik <strong>Buat &amp; Rilis ke GitHub</strong>. Dari HP ini Anda bisa memantau, mengubah pengumuman, dan melakukan rollback darurat kapan saja.</p>
+        <p class="note">Tekan <strong>Jadikan Aktif</strong> pada versi lama bila rilis terbaru bermasalah.</p>
+        <div id="rel-list"><p class="note">Memuat daftar rilis...</p></div>
       </div>
     </section>
 
-    <!-- TAB 3: KELUHAN AI -->
+    <!-- AI -->
     <section class="tab-panel" id="tab-ai">
+      <div class="section-head">
+        <h1>Keluhan User</h1>
+        <span>Gemini AI</span>
+      </div>
       <div class="two-col">
         <div class="card" style="margin-bottom:0;">
-          <h2>Asisten Keluhan User (Gemini AI)</h2>
-          <p class="hint">Pilih cepat masalah umum atau tempel pesan WhatsApp dari user. Gemini membuatkan analisa singkat + draf balasan sopan siap salin.</p>
-          <div class="chip-row">
+          <div class="card-head"><h2>Analisa Keluhan</h2></div>
+          <div class="chips" role="list">
             <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
             <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
-            <button class="chip" onclick="isiKeluhanCepat('User bingung cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
-            <button class="chip" onclick="isiKeluhanCepat('User ingin pindah laptop dan bertanya cara memindahkan semua arsip surat.')">Pindah laptop</button>
+            <button class="chip" onclick="isiKeluhanCepat('Cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
+            <button class="chip" onclick="isiKeluhanCepat('Cara memindahkan semua arsip surat ke laptop baru.')">Pindah laptop</button>
           </div>
-          <textarea id="inp-complaint" placeholder="Tempel keluhan dari WhatsApp user di sini..."></textarea>
-          <div class="btn-row">
-            <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan WA</button>
-            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Bersihkan</button>
+          <textarea id="inp-complaint" placeholder="Tempel pesan keluhan dari WhatsApp user..."></textarea>
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Kosongkan</button>
           </div>
-          <div class="ai-box" id="ai-box">
-            <strong style="color:var(--green);font-size:0.84rem;">Analisa &amp; Langkah Cek:</strong>
-            <div class="ai-out" id="ai-analysis"></div>
-            <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Catatan Tugas untuk Laptop (Perbaikan Kode):</strong>
-            <div class="ai-out" id="ai-tech"></div>
-            <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Draf Balasan WhatsApp untuk User:</strong>
-            <div class="ai-out" id="ai-reply"></div>
-            <div class="btn-row">
-              <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WhatsApp</button>
-              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Draf balasan WA disalin!')">Salin WA</button>
-              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin!')">Salin Catatan</button>
+
+          <div class="result-box" id="ai-box">
+            <div class="out-label">Analisa</div>
+            <div class="out-text" id="ai-analysis"></div>
+            <div class="out-label">Catatan untuk Perbaikan di Laptop</div>
+            <div class="out-text" id="ai-tech"></div>
+            <div class="out-label">Draf Balasan WhatsApp</div>
+            <div class="out-text" id="ai-reply"></div>
+            <div class="actions">
+              <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WA</button>
+              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Balasan WA disalin.')">Salin WA</button>
+              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin.')">Salin Catatan</button>
             </div>
           </div>
         </div>
 
         <div class="card" style="margin-bottom:0;">
-          <h2>
-            <span>Riwayat Keluhan (Lokal)</span>
-            <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus Semua</button>
-          </h2>
-          <div id="hist-list"><p class="hint">Belum ada riwayat keluhan.</p></div>
+          <div class="card-head">
+            <h2>Riwayat Lokal</h2>
+            <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus</button>
+          </div>
+          <div id="hist-list"><p class="note">Belum ada riwayat.</p></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: PANDUAN CEPAT WA -->
+    <!-- PANDUAN -->
     <section class="tab-panel" id="tab-faq">
+      <div class="section-head">
+        <h1>Panduan WA</h1>
+        <span>Siap kirim ke user</span>
+      </div>
       <div class="card">
-        <h2>Jawaban Siap Kirim ke WhatsApp User</h2>
-        <p class="hint">Tap <strong>Salin</strong> atau <strong>Kirim WA</strong> untuk menjawab masalah user paling sering tanpa mengetik ulang.</p>
         <div id="faq-list" class="faq-grid"></div>
       </div>
     </section>
 
-    <!-- TAB 5: SETELAN -->
+    <!-- SETELAN -->
     <section class="tab-panel" id="tab-setelan">
+      <div class="section-head">
+        <h1>Setelan</h1>
+        <span>Tersimpan lokal di perangkat ini</span>
+      </div>
       <div class="card">
-        <h2>Pengaturan Kunci &amp; Keamanan</h2>
-        <p class="hint">Semua token &amp; API Key <strong>hanya tersimpan di browser perangkat ini</strong>. Tidak pernah dikirim atau disimpan di GitHub.</p>
+        <p class="note">Token GitHub dan API Key tidak pernah dikirim ke server lain selain GitHub dan Google Gemini.</p>
         <div class="field-grid">
           <div>
             <label for="inp-repo">Repo Updates GitHub</label>
@@ -498,53 +693,53 @@
           <div>
             <label for="sel-gem-model">Model Gemini</label>
             <select id="sel-gem-model">
-              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat &amp; Disarankan)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat)</option>
               <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
               <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
             </select>
           </div>
           <div>
-            <label for="inp-gh-token">GitHub Token (untuk Rollback &amp; Edit Catatan)</label>
+            <label for="inp-gh-token">GitHub Token (Rollback &amp; Edit Catatan)</label>
             <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
           </div>
           <div>
-            <label for="inp-gem-key">Gemini API Key (untuk Asisten Keluhan User)</label>
+            <label for="inp-gem-key">Gemini API Key</label>
             <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
           </div>
           <div>
-            <label for="inp-pin">PIN Kunci Panel di Perangkat Ini (opsional)</label>
+            <label for="inp-pin">PIN Kunci Panel (opsional)</label>
             <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tidak pakai PIN">
           </div>
         </div>
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan Pengaturan</button>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan</button>
           <button class="btn btn-outline" onclick="tesSemuaKoneksi()">Tes Koneksi</button>
-          <button class="btn btn-red btn-sm" onclick="hapusKunciLokal()">Hapus Kunci di HP</button>
+          <button class="btn btn-danger btn-sm" onclick="hapusKunciLokal()">Hapus Kunci</button>
         </div>
-        <div class="health-box" id="test-box"></div>
+        <div class="status-strip" id="test-box"></div>
       </div>
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Menu utama">
-    <div class="bottom-nav-inner">
-      <button class="nav-btn active" data-tab="home" onclick="pindahTab('home')">
-        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+  <nav class="nav" aria-label="Navigasi utama">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="home" onclick="pindahTab('home')" aria-label="Beranda">
+        <svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         Beranda
       </button>
-      <button class="nav-btn" data-tab="rilis" onclick="pindahTab('rilis')">
+      <button class="nav-btn" data-tab="rilis" onclick="pindahTab('rilis')" aria-label="Riwayat Rilis">
         <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
         Rilis
       </button>
-      <button class="nav-btn" data-tab="ai" onclick="pindahTab('ai')">
+      <button class="nav-btn" data-tab="ai" onclick="pindahTab('ai')" aria-label="Asisten AI">
         <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        AI
+        Keluhan
       </button>
-      <button class="nav-btn" data-tab="faq" onclick="pindahTab('faq')">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <button class="nav-btn" data-tab="faq" onclick="pindahTab('faq')" aria-label="Panduan WA">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         Panduan
       </button>
-      <button class="nav-btn" data-tab="setelan" onclick="pindahTab('setelan')">
+      <button class="nav-btn" data-tab="setelan" onclick="pindahTab('setelan')" aria-label="Setelan">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Setelan
       </button>
@@ -561,20 +756,20 @@
 
     const FAQ_ITEMS = [
       {
-        title: "Cara Update Saku Dinas (Data Lama Aman)",
-        text: "Silakan buka Saku Dinas → klik 'Kelola Data' → pilih 'Cek Update Online' lalu klik 'Update Sekarang'. Jika masih pakai versi lama sebelum v1.4.4, pilih 'Update Patch (.zip)' lalu masukkan file patch dari Admin. Semua surat, SPPD, & kop tetap 100% aman."
+        title: "Cara update Saku Dinas",
+        text: "Buka Saku Dinas → Kelola Data → Cek Update Online → Update Sekarang. Jika masih versi lama sebelum v1.4.4, pilih Update Patch (.zip) lalu masukkan file patch dari Admin. Data surat dan kop tetap aman."
       },
       {
-        title: "Aplikasi Tidak Mau Terbuka",
-        text: "Pastikan folder Saku Dinas sudah diekstrak (bukan dibuka dari dalam ZIP). Tutup tab lama, lalu klik 2 kali file 'Buka_Saku_Dinas_Senyap.vbs' atau 'Buka_Saku_Dinas.bat'. Jika antivirus menahan, pilih Izinkan/Allow."
+        title: "Aplikasi tidak mau terbuka",
+        text: "Pastikan file ZIP sudah diekstrak ke folder biasa (bukan dibuka langsung dari dalam ZIP). Tutup tab lama, lalu klik 2 kali Buka_Saku_Dinas_Senyap.vbs atau Buka_Saku_Dinas.bat."
       },
       {
-        title: "Cara Backup Data Sebelum Pindah Laptop",
-        text: "Klik tombol 'Backup ZIP' di menu kiri bawah Saku Dinas → simpan file hasil download ke Flashdisk/Google Drive. Di laptop baru, buka Saku Dinas → 'Kelola Data' → 'Restore Backup ZIP' lalu pilih file tadi."
+        title: "Pindah laptop / backup arsip",
+        text: "Klik Backup ZIP di menu kiri bawah Saku Dinas → simpan file ke Flashdisk atau Google Drive. Di laptop baru, buka Kelola Data → Restore Backup ZIP lalu pilih file tersebut."
       },
       {
-        title: "Cara Ganti Kop Surat & Logo",
-        text: "Buka Saku Dinas → klik menu 'Pengaturan Default' → ubah nama instansi, alamat, logo, atau penandatangan → klik 'Simpan'. Perubahan langsung berlaku untuk surat berikutnya."
+        title: "Ganti kop surat & logo",
+        text: "Buka Pengaturan Default di Saku Dinas → ubah nama instansi, alamat, logo, atau penandatangan → Simpan. Surat berikutnya otomatis memakai data terbaru."
       }
     ];
 
@@ -585,7 +780,7 @@
       const b = document.querySelector(`.nav-btn[data-tab="${name}"]`);
       if (p) p.classList.add("active");
       if (b) b.classList.add("active");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0 });
     }
 
     function loadCfg() {
@@ -602,7 +797,6 @@
         return { repo: "cecemeri48-beep/saku-dinas-updates", ghToken: "", gemKey: "", gemModel: "gemini-3.5-flash-lite", pinHash: "" };
       }
     }
-
     function saveCfg(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
 
     async function sha256Hex(text) {
@@ -616,22 +810,26 @@
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window.__tmr);
-      window.__tmr = setTimeout(() => el.style.display = "none", 3800);
+      window.__tmr = setTimeout(() => el.style.display = "none", 3600);
     }
 
     function logMsg(msg) {
       const box = document.getElementById("log-box");
-      const t = new Date().toLocaleTimeString("id-ID");
+      const t = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       box.textContent = `[${t}] ${msg}\n` + box.textContent;
     }
 
     function isiFormDariCfg() {
       const c = loadCfg();
       document.getElementById("inp-repo").value = c.repo;
+      document.getElementById("st-repo").textContent = c.repo.split("/")[0] || c.repo;
       document.getElementById("sel-gem-model").value = c.gemModel;
-      document.getElementById("inp-gh-token").placeholder = c.ghToken ? "Tersimpan (isi baru untuk mengganti)" : "ghp_... atau github_pat_...";
-      document.getElementById("inp-gem-key").placeholder = c.gemKey ? "Tersimpan (isi baru untuk mengganti)" : "AIza... / AQ...";
-      document.getElementById("st-ai").textContent = c.gemKey ? `AI: Siap (${c.gemModel})` : "AI: Belum diisi";
+      document.getElementById("st-model").textContent = c.gemModel;
+      document.getElementById("inp-gh-token").placeholder = c.ghToken ? "Tersimpan (isi baru untuk ganti)" : "ghp_... atau github_pat_...";
+      document.getElementById("inp-gem-key").placeholder = c.gemKey ? "Tersimpan (isi baru untuk ganti)" : "AIza... / AQ...";
+      document.getElementById("st-ai").innerHTML = c.gemKey
+        ? `<span class="pill pill-ok">Siap</span>`
+        : `<span class="pill pill-warn">Belum diisi</span>`;
       document.getElementById("link-releases").href = `https://github.com/${c.repo}/releases`;
       document.getElementById("link-releases-2").href = `https://github.com/${c.repo}/releases`;
     }
@@ -651,16 +849,16 @@
       document.getElementById("inp-gem-key").value = "";
       document.getElementById("inp-pin").value = "";
       isiFormDariCfg();
-      toast("Pengaturan tersimpan di perangkat ini!");
-      logMsg("Pengaturan lokal diperbarui.");
+      toast("Pengaturan disimpan.");
+      logMsg("Pengaturan diperbarui.");
       await muatStatus();
     }
 
     function hapusKunciLokal() {
-      if (!confirm("Hapus semua token & API key dari browser perangkat ini?")) return;
+      if (!confirm("Hapus token & API key dari browser perangkat ini?")) return;
       localStorage.removeItem(LS_KEY);
       isiFormDariCfg();
-      toast("Semua kunci dihapus.");
+      toast("Kunci dihapus.");
       logMsg("Kunci lokal dibersihkan.");
     }
 
@@ -668,13 +866,12 @@
       const pin = document.getElementById("unlock-pin").value.trim();
       const c = loadCfg();
       if (!pin) return;
-      const h = await sha256Hex(pin);
-      if (h === c.pinHash) {
+      if ((await sha256Hex(pin)) === c.pinHash) {
         document.getElementById("lock-screen").style.display = "none";
         document.getElementById("unlock-pin").value = "";
         muatStatus();
       } else {
-        toast("PIN salah, coba lagi.");
+        toast("PIN salah.");
       }
     }
 
@@ -683,7 +880,6 @@
       if (token) h["Authorization"] = "Bearer " + token;
       return h;
     }
-
     function utf8ToB64(str) { return btoa(unescape(encodeURIComponent(str))); }
 
     async function muatStatus() {
@@ -697,13 +893,14 @@
         document.getElementById("st-date").textContent = (currentManifest.created_at || "").slice(0, 10) || "Aktif";
         document.getElementById("inp-notes").value = currentManifest.notes || "";
         connEl.innerHTML = c.ghToken
-          ? `<span class="badge b-ok">Kontrol Penuh</span>`
-          : `<span class="badge b-warn">Lihat Saja</span>`;
+          ? `<span class="pill pill-ok">Penuh</span>`
+          : `<span class="pill pill-warn">Lihat Saja</span>`;
+        document.getElementById("last-sync").textContent = "Dicek " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       } catch (e) {
         document.getElementById("st-ver").textContent = "-";
         document.getElementById("st-date").textContent = "Gagal memuat";
-        connEl.innerHTML = `<span class="badge b-err">Offline</span>`;
-        logMsg("Gagal memuat version.json: " + e.message);
+        connEl.innerHTML = `<span class="pill pill-err">Offline</span>`;
+        logMsg("Gagal cek version.json: " + e.message);
       }
 
       try {
@@ -711,9 +908,10 @@
           headers: ghHeaders(c.ghToken), cache: "no-store",
         });
         const list = rr.ok ? await rr.json() : [];
+        document.getElementById("st-rel-count").textContent = Array.isArray(list) ? list.length : "-";
         const box = document.getElementById("rel-list");
         if (!Array.isArray(list) || !list.length) {
-          box.innerHTML = `<p class="hint">Belum ada rilis ditemukan.</p>`;
+          box.innerHTML = `<p class="note">Belum ada rilis.</p>`;
           return;
         }
         const activeVer = currentManifest ? String(currentManifest.version || "") : "";
@@ -723,17 +921,15 @@
           const zip = (r.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
           const sizeKb = zip ? Math.round(zip.size / 1024) + " KB" : "";
           const isAktif = tag === "v" + activeVer || tag === activeVer;
-          const badge = isAktif ? `<span class="badge b-ok">Aktif</span>` : `<span class="badge b-gray">Arsip</span>`;
-          const dl = zip ? `<a class="btn btn-outline btn-sm" href="${zip.browser_download_url}" target="_blank">ZIP</a>` : "";
-          const action = isAktif
-            ? `<span style="font-size:0.75rem;color:#64748b;">Aktif</span>`
-            : `<button class="btn btn-warn btn-sm" onclick="rollbackKe('${tag}')">Jadikan Aktif</button>`;
-          return `<div class="rel-item">
-            <div class="rel-info">
+          const badge = isAktif ? `<span class="pill pill-ok">Aktif</span>` : `<span class="pill pill-muted">Arsip</span>`;
+          const dl = zip ? `<a class="btn btn-outline btn-sm" href="${zip.browser_download_url}" target="_blank" rel="noopener">ZIP</a>` : "";
+          const act = isAktif ? "" : `<button class="btn btn-warn btn-sm" onclick="rollbackKe('${tag}')">Jadikan Aktif</button>`;
+          return `<div class="rel-row">
+            <div class="rel-meta">
               <strong>${tag} ${badge}</strong>
               <small>${tgl}${sizeKb ? " · " + sizeKb : ""}</small>
             </div>
-            <div style="display:flex;gap:6px;align-items:center;">${dl}${action}</div>
+            <div class="rel-btns">${dl}${act}</div>
           </div>`;
         }).join("");
       } catch (e) {
@@ -744,54 +940,45 @@
     async function cekKesehatanLink() {
       const box = document.getElementById("health-box");
       box.style.display = "block";
-      box.innerHTML = "Sedang mengecek link <code>version.json</code> &amp; file patch...";
+      box.textContent = "Mengecek version.json...";
       const c = loadCfg();
       try {
         const mr = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!mr.ok) throw new Error("version.json HTTP " + mr.status);
+        if (!mr.ok) throw new Error("HTTP " + mr.status);
         const m = await mr.json();
-        const url = m.patch_url || "";
-        box.innerHTML = `<div><span class="badge b-ok">OK</span> <strong>version.json</strong> aktif (v${m.version})</div>`
-          + `<div style="margin-top:4px;">File patch: <code>${m.patch_filename || "-"}</code></div>`
-          + `<div style="margin-top:4px;">URL: <a href="${url}" target="_blank">Cek Unduhan</a></div>`;
-        toast("Link update sehat & aktif!");
-        logMsg(`Health check OK: v${m.version}`);
+        box.innerHTML = `<span class="pill pill-ok">OK</span> v${m.version} · <code>${m.patch_filename || "-"}</code> · <a href="${m.patch_url}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:600;">Tes Unduh</a>`;
+        logMsg("Health check OK (v" + m.version + ")");
       } catch (e) {
-        box.innerHTML = `<span class="badge b-err">Gagal</span> ${e.message}`;
-        toast("Health check gagal.");
+        box.innerHTML = `<span class="pill pill-err">Gagal</span> ${e.message}`;
       }
     }
 
     async function tesSemuaKoneksi() {
       const box = document.getElementById("test-box");
       box.style.display = "block";
-      box.textContent = "Mengecek koneksi GitHub & Gemini...";
+      box.textContent = "Mengecek koneksi...";
       const c = loadCfg();
-      let lines = [];
+      const lines = [];
       try {
         const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: ghHeaders(c.ghToken), cache: "no-store" });
-        lines.push(r.ok ? `GitHub Repo: OK (HTTP ${r.status})` : `GitHub Repo: Gagal (HTTP ${r.status})`);
-      } catch (e) { lines.push("GitHub Repo: Error " + e.message); }
+        lines.push(r.ok ? `Repo: OK (HTTP ${r.status})` : `Repo: Gagal (HTTP ${r.status})`);
+      } catch (e) { lines.push("Repo: " + e.message); }
       if (c.ghToken) {
         try {
           const u = await fetch("https://api.github.com/user", { headers: ghHeaders(c.ghToken), cache: "no-store" });
-          if (u.ok) {
-            const ud = await u.json();
-            lines.push(`GitHub Token: Valid (${ud.login})`);
-          } else {
-            lines.push(`GitHub Token: Tidak valid (HTTP ${u.status})`);
-          }
-        } catch (e) { lines.push("GitHub Token: Error " + e.message); }
+          if (u.ok) lines.push("Token GitHub: Valid (" + (await u.json()).login + ")");
+          else lines.push(`Token GitHub: HTTP ${u.status}`);
+        } catch (e) { lines.push("Token GitHub: " + e.message); }
       } else {
-        lines.push("GitHub Token: Belum diisi (mode Lihat Saja)");
+        lines.push("Token GitHub: belum diisi");
       }
       if (c.gemKey) {
         try {
           const gm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.gemKey)}`);
-          lines.push(gm.ok ? "Gemini API Key: Valid & siap dipakai!" : `Gemini API Key: HTTP ${gm.status}`);
-        } catch (e) { lines.push("Gemini API Key: Error " + e.message); }
+          lines.push(gm.ok ? "Gemini API: Valid" : `Gemini API: HTTP ${gm.status}`);
+        } catch (e) { lines.push("Gemini API: " + e.message); }
       } else {
-        lines.push("Gemini API Key: Belum diisi");
+        lines.push("Gemini API: belum diisi");
       }
       box.innerHTML = lines.join("<br>");
     }
@@ -800,9 +987,8 @@
       const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
         headers: ghHeaders(c.ghToken), cache: "no-store",
       });
-      if (!r.ok) throw new Error("Cek GitHub Token Anda (HTTP " + r.status + ").");
-      const d = await r.json();
-      currentManifestSha = d.sha || "";
+      if (!r.ok) throw new Error("Cek GitHub Token (HTTP " + r.status + ").");
+      currentManifestSha = (await r.json()).sha || "";
     }
 
     async function tulisManifestGithub(c, payload, message) {
@@ -817,67 +1003,66 @@
           branch: "main",
         }),
       });
-      if (!r.ok) throw new Error("HTTP " + r.status + ": " + (await r.text()).slice(0, 160));
+      if (!r.ok) throw new Error("HTTP " + r.status);
     }
 
     async function simpanCatatanAktif() {
       const c = loadCfg();
-      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token dulu di tab Setelan."); return; }
-      if (!currentManifest) { toast("Manifest belum termuat."); return; }
+      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token di Setelan."); return; }
+      if (!currentManifest) { toast("Data belum termuat."); return; }
       const notes = document.getElementById("inp-notes").value.trim();
-      if (!confirm("Simpan pengumuman/catatan ini ke GitHub?")) return;
+      if (!confirm("Simpan catatan ke GitHub?")) return;
       try {
         await tulisManifestGithub(c, { ...currentManifest, notes }, `docs: update catatan v${currentManifest.version}`);
-        toast("Catatan berhasil diperbarui!");
+        toast("Catatan tersimpan.");
         logMsg(`Catatan v${currentManifest.version} diperbarui.`);
         await muatStatus();
       } catch (e) {
         toast("Gagal: " + e.message);
-        logMsg("GAGAL simpan catatan: " + e.message);
+        logMsg("Gagal simpan catatan: " + e.message);
       }
     }
 
     async function rollbackKe(tag) {
       const c = loadCfg();
-      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token dulu di tab Setelan."); return; }
-      if (!confirm(`Jadikan ${tag} sebagai versi aktif di GitHub?\n\nSemua user akan diarahkan ke ${tag}.`)) return;
+      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token di Setelan."); return; }
+      if (!confirm(`Jadikan ${tag} sebagai versi aktif?`)) return;
       try {
         const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases/tags/${encodeURIComponent(tag)}`, {
           headers: ghHeaders(c.ghToken),
         });
-        if (!rr.ok) throw new Error("Gagal membaca rilis " + tag);
+        if (!rr.ok) throw new Error("HTTP " + rr.status);
         const info = await rr.json();
         const zip = (info.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
-        if (!zip) throw new Error("Rilis tidak memiliki file .zip patch.");
-        const payload = {
+        if (!zip) throw new Error("ZIP patch tidak ditemukan.");
+        await tulisManifestGithub(c, {
           app: "saku-dinas",
           version: tag.replace(/^[vV]/, ""),
           created_at: info.published_at || new Date().toISOString(),
-          notes: info.body || `Rollback ke rilis ${tag}`,
+          notes: info.body || `Rollback ke ${tag}`,
           patch_filename: zip.name,
           patch_sha256: "",
           patch_url: zip.browser_download_url,
-        };
-        await tulisManifestGithub(c, payload, `rollback: aktifkan kembali Saku Dinas ${tag}`);
-        toast(`Berhasil rollback ke ${tag}!`);
-        logMsg(`Rollback aktif ke ${tag}.`);
+        }, `rollback: ${tag}`);
+        toast(`Rollback ke ${tag} berhasil.`);
+        logMsg(`Rollback ke ${tag}.`);
         await muatStatus();
       } catch (e) {
-        toast("Rollback gagal: " + e.message);
-        logMsg("GAGAL rollback: " + e.message);
+        toast("Gagal: " + e.message);
+        logMsg("Gagal rollback: " + e.message);
       }
     }
 
     function salinLinkPatch() {
       const url = currentManifest && currentManifest.patch_url ? currentManifest.patch_url : "";
       if (!url) { toast("Link patch belum tersedia."); return; }
-      navigator.clipboard.writeText(url).then(() => toast("Link patch disalin!")).catch(() => toast(url));
+      navigator.clipboard.writeText(url).then(() => toast("Link disalin.")).catch(() => toast(url));
     }
 
     function kirimInfoWa() {
       if (!currentManifest) { toast("Status belum termuat."); return; }
-      const txt = `Update Saku Dinas v${currentManifest.version}\n\n${currentManifest.notes || ""}\n\nDownload patch (untuk versi lama):\n${currentManifest.patch_url || ""}\n\n(Data surat & kop lama tetap 100% aman.)`;
-      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+      const txt = `Update Saku Dinas v${currentManifest.version}\n\n${currentManifest.notes || ""}\n\nPatch (untuk user lama):\n${currentManifest.patch_url || ""}\n\nData surat dan kop lama tetap aman.`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
     }
 
     function isiKeluhanCepat(text) {
@@ -890,15 +1075,15 @@
     function renderHist() {
       const box = document.getElementById("hist-list");
       const list = loadHist();
-      if (!list.length) { box.innerHTML = `<p class="hint">Belum ada riwayat keluhan.</p>`; return; }
+      if (!list.length) { box.innerHTML = `<p class="note">Belum ada riwayat.</p>`; return; }
       box.innerHTML = list.map((h, i) => `
         <div class="hist-item">
           <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
-            <strong>${h.date}</strong>
-            <span class="badge ${h.done ? "b-ok" : "b-warn"}">${h.done ? "Selesai" : "Baru"}</span>
+            <strong style="font-size:0.78rem;color:var(--ink-3);font-variant-numeric:tabular-nums;">${h.date}</strong>
+            <span class="pill ${h.done ? "pill-ok" : "pill-warn"}">${h.done ? "Selesai" : "Baru"}</span>
           </div>
           <div style="margin:4px 0;">${h.complaint.replace(/</g, "&lt;")}</div>
-          <div class="btn-row" style="margin-top:6px;">
+          <div class="actions" style="margin-top:6px;">
             <button class="btn btn-outline btn-sm" onclick="toggleDoneHist(${i})">${h.done ? "Tandai Baru" : "Tandai Selesai"}</button>
             <button class="btn btn-outline btn-sm" onclick="isiKeluhanCepat(${JSON.stringify(h.complaint)})">Pakai Lagi</button>
           </div>
@@ -913,21 +1098,21 @@
       renderHist();
     }
     function hapusRiwayatKeluhan() {
-      if (!confirm("Hapus semua riwayat keluhan lokal di HP ini?")) return;
+      if (!confirm("Hapus semua riwayat keluhan lokal?")) return;
       localStorage.removeItem(LS_HIST);
       renderHist();
     }
 
     async function tanyaGemini() {
       const c = loadCfg();
-      if (!c.gemKey) { pindahTab("setelan"); toast("Isi Gemini API Key dulu di tab Setelan."); return; }
+      if (!c.gemKey) { pindahTab("setelan"); toast("Isi Gemini API Key di Setelan."); return; }
       const complaint = document.getElementById("inp-complaint").value.trim();
-      if (!complaint) { toast("Tulis dulu keluhan dari user."); return; }
+      if (!complaint) { toast("Tulis keluhan user terlebih dulu."); return; }
       const btn = document.getElementById("btn-ai");
       btn.disabled = true;
       btn.textContent = "Menganalisa...";
       try {
-        const sys = "Anda adalah asisten admin aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat & langkah pengecekan dalam Bahasa Indonesia sederhana\", \"tech_note\": \"ringkasan teknis singkat untuk diperbaiki nanti di laptop admin\", \"whatsapp_reply\": \"draf balasan ramah & jelas siap kirim via WhatsApp ke user\"}";
+        const sys = "Anda adalah asisten admin aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat dan langkah cek dalam Bahasa Indonesia lugas\", \"tech_note\": \"catatan teknis singkat untuk perbaikan kode di laptop admin\", \"whatsapp_reply\": \"draf balasan sopan dan ringkas siap kirim via WhatsApp\"}";
         const body = {
           systemInstruction: { parts: [{ text: sys }] },
           contents: [{ role: "user", parts: [{ text: "Keluhan user:\n" + complaint }] }],
@@ -935,8 +1120,7 @@
         };
         const models = [c.gemModel, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
           .filter((v, i, a) => v && a.indexOf(v) === i);
-        let data = null;
-        let lastErr = "";
+        let data = null, lastErr = "";
         for (const m of models) {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(c.gemKey)}`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -945,7 +1129,7 @@
           lastErr = `HTTP ${r.status} (${m})`;
           if (![404, 429, 500, 503].includes(r.status)) break;
         }
-        if (!data) throw new Error("Gemini tidak merespons: " + lastErr);
+        if (!data) throw new Error(lastErr || "Tidak ada respons");
         const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
         document.getElementById("ai-analysis").textContent = parsed.analysis || "-";
         document.getElementById("ai-tech").textContent = parsed.tech_note || "-";
@@ -957,44 +1141,45 @@
         localStorage.setItem(LS_HIST, JSON.stringify(hist.slice(0, 20)));
         renderHist();
 
-        toast("Analisa selesai!");
-        logMsg("Gemini AI menganalisa keluhan.");
+        toast("Selesai.");
+        logMsg("Keluhan dianalisa Gemini.");
       } catch (e) {
         toast("Gagal: " + e.message);
-        logMsg("GAGAL AI: " + e.message);
+        logMsg("Gagal AI: " + e.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analisa & Buat Balasan WA";
+        btn.textContent = "Analisa & Buat Balasan";
       }
     }
 
     function salinTeks(id, okMsg) {
       const txt = document.getElementById(id).textContent;
-      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => toast("Tekan tahan teks untuk menyalin."));
+      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => toast("Salin manual."));
     }
     function kirimBalasanWa() {
       const txt = document.getElementById("ai-reply").textContent;
-      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
     }
 
     function renderFaq() {
-      const box = document.getElementById("faq-list");
-      box.innerHTML = FAQ_ITEMS.map((f, idx) => `
-        <div class="faq-item">
-          <strong>${f.title}</strong>
-          <p>${f.text}</p>
-          <div class="btn-row" style="margin-top:0;">
-            <button class="btn btn-outline btn-sm" onclick="salinFaq(${idx})">Salin</button>
-            <button class="btn btn-wa btn-sm" onclick="waFaq(${idx})">Kirim WA</button>
+      document.getElementById("faq-list").innerHTML = FAQ_ITEMS.map((f, i) => `
+        <div class="faq-card">
+          <div>
+            <strong>${f.title}</strong>
+            <p>${f.text}</p>
+          </div>
+          <div class="actions" style="margin-top:4px;">
+            <button class="btn btn-outline btn-sm" onclick="salinFaq(${i})">Salin</button>
+            <button class="btn btn-wa btn-sm" onclick="waFaq(${i})">Kirim WA</button>
           </div>
         </div>
       `).join("");
     }
     function salinFaq(i) {
-      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("Jawaban disalin!")).catch(() => toast("Gagal menyalin."));
+      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("Disalin.")).catch(() => toast("Gagal menyalin."));
     }
     function waFaq(i) {
-      window.open("https://wa.me/?text=" + encodeURIComponent(FAQ_ITEMS[i].text), "_blank");
+      window.open("https://wa.me/?text=" + encodeURIComponent(FAQ_ITEMS[i].text), "_blank", "noopener");
     }
 
     document.addEventListener("DOMContentLoaded", () => {
