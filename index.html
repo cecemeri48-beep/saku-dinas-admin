@@ -64,11 +64,24 @@
       background: radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.55) 100%);
     }
 
+    /* Subtle Matrix background canvas */
+    #matrix-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      opacity: 0.13;
+      pointer-events: none;
+    }
+
     .shell {
+      position: relative;
+      z-index: 1;
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: var(--bg);
+      background: rgba(3, 6, 4, 0.86);
     }
 
     /* Minimal Window Header */
@@ -183,6 +196,49 @@
       color: var(--g-bright);
       background: rgba(34, 197, 94, 0.12);
     }
+    .suggest-bar {
+      display: none;
+      flex-shrink: 0;
+      background: #040906;
+      border-top: 1px solid var(--line);
+      padding: 5px 10px;
+      gap: 8px;
+      overflow-x: auto;
+      font-size: 0.72rem;
+      scrollbar-width: none;
+    }
+    .suggest-bar::-webkit-scrollbar { display: none; }
+    .suggest-item {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--cyan);
+      font: inherit;
+      padding: 2px 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .suggest-item:hover { border-color: var(--cyan); background: rgba(103, 232, 249, 0.1); }
+    .typing-caret {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      background: var(--g-hi);
+      vertical-align: -2px;
+      margin-left: 2px;
+      animation: blink 0.9s steps(1) infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .boot-line { animation: fadeSlide 0.18s ease; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+    .neofetch {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 4px 0;
+    }
+    .nf-art { color: var(--g-hi); line-height: 1.15; font-size: 11px; white-space: pre; text-shadow: 0 0 10px rgba(74,222,128,0.3); }
+    .nf-info { font-size: 0.8rem; line-height: 1.6; }
 
     /* Live Prompt Input Bar */
     .prompt-bar {
@@ -278,6 +334,8 @@
   </style>
 </head>
 <body>
+  <canvas id="matrix-bg" aria-hidden="true"></canvas>
+
   <div id="auth-overlay">
     <div class="auth-box">
       <div class="c-ok">[AUTH] ssh admin@saku-dinas.ops</div>
@@ -305,9 +363,12 @@
 
     <main class="tty-screen" id="screen" onclick="focusInput(event)"></main>
 
+    <div class="suggest-bar" id="suggest-bar"></div>
+
     <div class="quickbar" aria-label="Quick commands">
       <button class="qcmd" onclick="runCmd('help')">help</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
+      <button class="qcmd" onclick="runCmd('neofetch')">neofetch</button>
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
       <button class="qcmd" onclick="runCmd('check')">check</button>
       <button class="qcmd" onclick="runCmd('ping')">ping</button>
@@ -316,6 +377,8 @@
       <button class="qcmd" onclick="runCmd('faq')">faq</button>
       <button class="qcmd" onclick="runCmd('tickets')">tickets</button>
       <button class="qcmd" onclick="runCmd('config')">config</button>
+      <button class="qcmd" onclick="runCmd('matrix')">matrix</button>
+      <button class="qcmd" onclick="runCmd('sound')">sound</button>
       <button class="qcmd" onclick="runCmd('wa')">wa</button>
       <button class="qcmd" onclick="runCmd('clear')">clear</button>
     </div>
@@ -339,9 +402,71 @@
     let histIdx = -1;
 
     const COMMANDS = [
-      "help", "status", "releases", "check", "ping", "notes", "rollback",
-      "ai", "wa", "faq", "tickets", "config", "set", "wipe", "clear", "lock"
+      "help", "status", "neofetch", "releases", "check", "ping", "notes", "rollback",
+      "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
+    let bootTs = Date.now();
+    let matrixEnabled = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    function beep(freq = 640, dur = 0.03, vol = 0.03) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "square";
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function typePrint(targetEl, prefixHtml, text, speed = 8) {
+      targetEl.innerHTML = prefixHtml;
+      const span = document.createElement("span");
+      targetEl.appendChild(span);
+      const chunks = Math.max(1, Math.ceil(text.length / 80));
+      for (let i = 0; i < text.length; i += chunks) {
+        span.textContent += text.slice(i, i + chunks);
+        screen.scrollTop = screen.scrollHeight;
+        await sleep(speed);
+      }
+    }
+
+    /* Subtle Matrix Rain Background */
+    (function initMatrix() {
+      const cv = document.getElementById("matrix-bg");
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      const chars = "01SAKU-DINAS>/_#$*+=:;";
+      let cols = 0, drops = [];
+      function resize() {
+        cv.width = window.innerWidth;
+        cv.height = window.innerHeight;
+        cols = Math.max(12, Math.floor(cv.width / 18));
+        drops = Array(cols).fill(0).map(() => Math.floor(Math.random() * 40));
+      }
+      resize();
+      window.addEventListener("resize", resize);
+      setInterval(() => {
+        if (!matrixEnabled) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+        ctx.fillStyle = "rgba(3, 6, 4, 0.08)";
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = "#22c55e";
+        ctx.font = "14px 'JetBrains Mono', monospace";
+        for (let i = 0; i < drops.length; i++) {
+          const ch = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(ch, i * 18, drops[i] * 18);
+          if (drops[i] * 18 > cv.height && Math.random() > 0.975) drops[i] = 0;
+          drops[i] += 1;
+        }
+      }, 65);
+    })();
 
     const FAQ_ITEMS = [
       {
@@ -493,7 +618,24 @@
           return;
         }
         if (cmd === "status") {
+          beep(720, 0.03);
           await cmdStatus();
+          return;
+        }
+        if (cmd === "neofetch") {
+          beep(780, 0.03);
+          cmdNeofetch();
+          return;
+        }
+        if (cmd === "matrix") {
+          matrixEnabled = rest === "on" ? true : rest === "off" ? false : !matrixEnabled;
+          print(`<span class="c-ok">[OK]</span> matrix rain: <span class="c-hi">${matrixEnabled ? "ON" : "OFF"}</span>`);
+          return;
+        }
+        if (cmd === "sound") {
+          soundEnabled = rest === "on" ? true : rest === "off" ? false : !soundEnabled;
+          if (soundEnabled) beep(880, 0.05);
+          print(`<span class="c-ok">[OK]</span> terminal sound: <span class="c-hi">${soundEnabled ? "ON" : "OFF"}</span>`);
           return;
         }
         if (cmd === "releases" || cmd === "ls") {
@@ -582,10 +724,38 @@
   <span class="c-cyan">tickets</span>               lihat riwayat keluhan lokal (tickets clear utk hapus)
   <span class="c-cyan">config</span>                lihat konfigurasi tersimpan (disamarkan)
   <span class="c-cyan">set &lt;k&gt; &lt;val&gt;</span>         k = repo | token | key | model | pin
+  <span class="c-cyan">neofetch</span>              profil sistem &amp; telemetri live
+  <span class="c-cyan">matrix [on|off]</span>       nyalakan/matikan efek hujan matrix latar
+  <span class="c-cyan">sound [on|off]</span>        nyalakan/matikan suara beep terminal
   <span class="c-cyan">wipe</span> / <span class="c-cyan">lock</span> / <span class="c-cyan">clear</span>   hapus kunci / kunci PIN / bersihkan layar
 
 <span class="c-dim"># catatan: mode web (HP) untuk pantau, analisa, WA &amp; rollback.
 # edit kode asli &amp; build PATCH.zip dilakukan di shortcut SD ADMIN (Desktop laptop).</span>`);
+    }
+
+    function cmdNeofetch() {
+      const c = loadCfg();
+      const upSec = Math.floor((Date.now() - bootTs) / 1000);
+      const upStr = upSec >= 60 ? `${Math.floor(upSec / 60)}m ${upSec % 60}s` : `${upSec}s`;
+      const art = `   ▄████████▄
+  ██  SD  ██
+  ██  OPS ██
+  ▀████████▀
+   [TTY-00]`;
+      const ver = currentManifest ? `v${currentManifest.version}` : "unknown";
+      print(`<div class="neofetch">
+<pre class="nf-art">${art}</pre>
+<div class="nf-info"><span class="c-ok">admin@saku-dinas</span>
+<span class="sep">----------------</span>
+<span class="c-cyan">OS</span>       : Saku Dinas Web Console v2.1
+<span class="c-cyan">Version</span>  : ${esc(ver)}
+<span class="c-cyan">Repo</span>     : ${esc(c.repo)}
+<span class="c-cyan">Access</span>   : ${c.ghToken ? "RW-FULL" : "READ-ONLY"}
+<span class="c-cyan">AI Node</span>  : ${esc(c.gemModel)} (${c.gemKey ? "ready" : "unset"})
+<span class="c-cyan">Tickets</span>  : ${loadTickets().length} logged
+<span class="c-cyan">Matrix</span>   : ${matrixEnabled ? "ON" : "OFF"}  |  <span class="c-cyan">Sound</span>: ${soundEnabled ? "ON" : "OFF"}
+<span class="c-cyan">Screen</span>   : ${window.innerWidth}x${window.innerHeight}
+<span class="c-cyan">Uptime</span>   : ${upStr}</div></div>`);
     }
 
     async function cmdStatus() {
@@ -843,8 +1013,30 @@
       ev.preventDefault();
       const val = cmdInput.value;
       cmdInput.value = "";
+      updateSuggest();
+      beep(520, 0.025);
       runCmd(val);
     }
+
+    function updateSuggest() {
+      const bar = document.getElementById("suggest-bar");
+      const cur = cmdInput.value.trim().toLowerCase();
+      if (!cur || cur.includes(" ")) {
+        bar.style.display = "none";
+        bar.innerHTML = "";
+        return;
+      }
+      const matches = COMMANDS.filter(c => c.startsWith(cur));
+      if (!matches.length) {
+        bar.style.display = "none";
+        return;
+      }
+      bar.style.display = "flex";
+      bar.innerHTML = matches.map(m =>
+        `<button type="button" class="suggest-item" onclick="cmdInput.value='${m} '; updateSuggest(); cmdInput.focus();">${m}</button>`
+      ).join("");
+    }
+    cmdInput.addEventListener("input", updateSuggest);
 
     function handleKeys(ev) {
       if (ev.key === "ArrowUp") {
@@ -878,11 +1070,21 @@
 
     async function boot() {
       screen.innerHTML = "";
+      bootTs = Date.now();
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       print(`<pre class="ascii">${BANNER}</pre>`, "line");
-      print(`<span class="c-dim">[boot]</span> initializing saku-dinas ops shell...`);
+      const steps = [
+        `[OK] mounting localStorage config...`,
+        `[OK] initializing github uplink...`,
+        `[OK] loading gemini triage module...`,
+      ];
+      for (const s of steps) {
+        print(`<span class="c-dim boot-line">${esc(s)}</span>`);
+        if (!reduced) await sleep(120);
+      }
       updateHeaderMode();
       await cmdStatus();
-      print(`<span class="c-dim">ketik <span class="c-cyan">help</span> untuk daftar perintah atau tap tombol cepat di bawah.</span>`);
+      print(`<span class="c-dim">ketik <span class="c-cyan">help</span> atau <span class="c-cyan">neofetch</span> — autocomplete aktif dengan <span class="c-cyan">Tab</span>.</span><span class="typing-caret"></span>`);
       print("");
       cmdInput.focus();
     }
