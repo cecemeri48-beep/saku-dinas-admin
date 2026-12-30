@@ -249,8 +249,41 @@
       border-radius: 18px; padding: 24px; text-align: center;
       box-shadow: 0 20px 44px rgba(0,0,0,0.3);
     }
+    .field-grid { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .faq-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .faq-item { margin-bottom: 0; }
     @media (min-width: 640px) {
       .quick-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    @media (min-width: 900px) {
+      body { padding-bottom: 24px; padding-left: 224px; }
+      .topbar { padding-left: 240px; }
+      .topbar-inner { max-width: 1180px; }
+      .wrap { max-width: 1180px; margin: 18px auto; padding: 0 22px; }
+      .bottom-nav {
+        top: 0; right: auto; bottom: 0; width: 224px;
+        border-top: 0; border-right: 1px solid var(--line);
+        box-shadow: 2px 0 12px rgba(15, 23, 42, 0.04);
+        padding: 78px 12px 16px;
+        align-items: flex-start;
+      }
+      .bottom-nav-inner {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .nav-btn {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 11px 14px;
+        font-size: 0.88rem;
+      }
+      .nav-btn svg { width: 19px; height: 19px; flex-shrink: 0; }
+      .stats { grid-template-columns: repeat(4, 1fr); }
+      .field-grid { grid-template-columns: 1fr 1fr; }
+      .two-col { grid-template-columns: 1.25fr 1fr; align-items: start; }
+      .faq-grid { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
@@ -322,20 +355,22 @@
         <div class="health-box" id="health-box"></div>
       </div>
 
-      <div class="card">
-        <h2>Pengumuman / Catatan Update Aktif</h2>
-        <p class="hint">Teks ini muncul di banner hijau pada aplikasi Saku Dinas semua user yang sedang online.</p>
-        <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
-        <div class="btn-row">
-          <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
-          <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
-          <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">Buka GitHub</a>
+      <div class="two-col">
+        <div class="card" style="margin-bottom:0;">
+          <h2>Pengumuman / Catatan Update Aktif</h2>
+          <p class="hint">Teks ini muncul di banner hijau pada aplikasi Saku Dinas semua user yang sedang online.</p>
+          <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
+            <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
+            <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">Buka GitHub</a>
+          </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Catatan Aktivitas</h2>
-        <div class="log-box" id="log-box">Panel siap digunakan.</div>
+        <div class="card" style="margin-bottom:0;">
+          <h2>Catatan Aktivitas</h2>
+          <div class="log-box" id="log-box" style="max-height:190px;">Panel siap digunakan.</div>
+        </div>
       </div>
     </section>
 
@@ -358,41 +393,43 @@
 
     <!-- TAB 3: KELUHAN AI -->
     <section class="tab-panel" id="tab-ai">
-      <div class="card">
-        <h2>Asisten Keluhan User (Gemini AI)</h2>
-        <p class="hint">Pilih cepat masalah umum atau tempel pesan WhatsApp dari user. Gemini membuatkan analisa singkat + draf balasan sopan siap salin.</p>
-        <div class="chip-row">
-          <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
-          <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
-          <button class="chip" onclick="isiKeluhanCepat('User bingung cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
-          <button class="chip" onclick="isiKeluhanCepat('User ingin pindah laptop dan bertanya cara memindahkan semua arsip surat.')">Pindah laptop</button>
-        </div>
-        <textarea id="inp-complaint" placeholder="Tempel keluhan dari WhatsApp user di sini..."></textarea>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan WA</button>
-          <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Bersihkan</button>
-        </div>
-        <div class="ai-box" id="ai-box">
-          <strong style="color:var(--green);font-size:0.84rem;">Analisa &amp; Langkah Cek:</strong>
-          <div class="ai-out" id="ai-analysis"></div>
-          <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Catatan Tugas untuk Laptop (Perbaikan Kode):</strong>
-          <div class="ai-out" id="ai-tech"></div>
-          <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Draf Balasan WhatsApp untuk User:</strong>
-          <div class="ai-out" id="ai-reply"></div>
+      <div class="two-col">
+        <div class="card" style="margin-bottom:0;">
+          <h2>Asisten Keluhan User (Gemini AI)</h2>
+          <p class="hint">Pilih cepat masalah umum atau tempel pesan WhatsApp dari user. Gemini membuatkan analisa singkat + draf balasan sopan siap salin.</p>
+          <div class="chip-row">
+            <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
+            <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
+            <button class="chip" onclick="isiKeluhanCepat('User bingung cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
+            <button class="chip" onclick="isiKeluhanCepat('User ingin pindah laptop dan bertanya cara memindahkan semua arsip surat.')">Pindah laptop</button>
+          </div>
+          <textarea id="inp-complaint" placeholder="Tempel keluhan dari WhatsApp user di sini..."></textarea>
           <div class="btn-row">
-            <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WhatsApp</button>
-            <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Draf balasan WA disalin!')">Salin WA</button>
-            <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin!')">Salin Catatan</button>
+            <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan WA</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Bersihkan</button>
+          </div>
+          <div class="ai-box" id="ai-box">
+            <strong style="color:var(--green);font-size:0.84rem;">Analisa &amp; Langkah Cek:</strong>
+            <div class="ai-out" id="ai-analysis"></div>
+            <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Catatan Tugas untuk Laptop (Perbaikan Kode):</strong>
+            <div class="ai-out" id="ai-tech"></div>
+            <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Draf Balasan WhatsApp untuk User:</strong>
+            <div class="ai-out" id="ai-reply"></div>
+            <div class="btn-row">
+              <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WhatsApp</button>
+              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Draf balasan WA disalin!')">Salin WA</button>
+              <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin!')">Salin Catatan</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>
-          <span>Riwayat Keluhan (Lokal HP)</span>
-          <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus Semua</button>
-        </h2>
-        <div id="hist-list"><p class="hint">Belum ada riwayat keluhan.</p></div>
+        <div class="card" style="margin-bottom:0;">
+          <h2>
+            <span>Riwayat Keluhan (Lokal)</span>
+            <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus Semua</button>
+          </h2>
+          <div id="hist-list"><p class="hint">Belum ada riwayat keluhan.</p></div>
+        </div>
       </div>
     </section>
 
@@ -401,7 +438,7 @@
       <div class="card">
         <h2>Jawaban Siap Kirim ke WhatsApp User</h2>
         <p class="hint">Tap <strong>Salin</strong> atau <strong>Kirim WA</strong> untuk menjawab masalah user paling sering tanpa mengetik ulang.</p>
-        <div id="faq-list"></div>
+        <div id="faq-list" class="faq-grid"></div>
       </div>
     </section>
 
@@ -410,20 +447,32 @@
       <div class="card">
         <h2>Pengaturan Kunci &amp; Keamanan</h2>
         <p class="hint">Semua token &amp; API Key <strong>hanya tersimpan di browser perangkat ini</strong>. Tidak pernah dikirim atau disimpan di GitHub.</p>
-        <label for="inp-repo">Repo Updates GitHub</label>
-        <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates">
-        <label for="inp-gh-token">GitHub Token (wajib hanya untuk Rollback &amp; Edit Catatan dari HP)</label>
-        <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
-        <label for="inp-gem-key">Gemini API Key (untuk Asisten Keluhan User)</label>
-        <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
-        <label for="sel-gem-model">Model Gemini</label>
-        <select id="sel-gem-model">
-          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat &amp; Disarankan)</option>
-          <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
-          <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
-        </select>
-        <label for="inp-pin">PIN Kunci Panel di Perangkat Ini (opsional)</label>
-        <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tidak pakai PIN">
+        <div class="field-grid">
+          <div>
+            <label for="inp-repo">Repo Updates GitHub</label>
+            <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates">
+          </div>
+          <div>
+            <label for="sel-gem-model">Model Gemini</label>
+            <select id="sel-gem-model">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat &amp; Disarankan)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
+              <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
+            </select>
+          </div>
+          <div>
+            <label for="inp-gh-token">GitHub Token (untuk Rollback &amp; Edit Catatan)</label>
+            <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
+          </div>
+          <div>
+            <label for="inp-gem-key">Gemini API Key (untuk Asisten Keluhan User)</label>
+            <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
+          </div>
+          <div>
+            <label for="inp-pin">PIN Kunci Panel di Perangkat Ini (opsional)</label>
+            <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tidak pakai PIN">
+          </div>
+        </div>
         <div class="btn-row">
           <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan Pengaturan</button>
           <button class="btn btn-outline" onclick="tesSemuaKoneksi()">Tes Koneksi</button>
