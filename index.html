@@ -5,25 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <meta name="theme-color" content="#14532d">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Admin Saku Dinas">
   <title>Panel Admin Saku Dinas (Online)</title>
   <style>
+    :root {
+      --green: #14532d;
+      --green-2: #15803d;
+      --green-soft: #ecfdf5;
+      --green-line: #bbf7d0;
+      --gold: #facc15;
+      --gold-dark: #92400e;
+      --gold-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --bg: #f1f5f2;
+      --card: #ffffff;
+      --line: #d9e3dc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 14px;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      background: #f1f5f2;
-      color: #0f172a;
+      background: var(--bg);
+      color: var(--text);
       line-height: 1.45;
-      padding-bottom: 40px;
+      padding-bottom: 84px;
     }
     .topbar {
-      background: #14532d;
+      background: linear-gradient(135deg, #14532d 0%, #166534 100%);
       color: #fff;
-      padding: 14px 16px;
+      padding: 13px 16px;
       position: sticky;
       top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      z-index: 30;
+      box-shadow: 0 3px 12px rgba(20, 83, 45, 0.22);
+    }
+    .topbar-inner {
+      max-width: 780px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -31,19 +53,48 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-badge {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: #dc2626; border: 2px solid #facc15;
-      color: #fff; font-weight: 800; font-size: 0.78rem;
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--red); border: 2px solid var(--gold);
+      color: #fff; font-weight: 800; font-size: 0.8rem;
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
     }
-    .brand h1 { margin: 0; font-size: 1.02rem; line-height: 1.2; }
-    .brand small { opacity: 0.85; font-size: 0.74rem; display: block; }
-    .wrap { max-width: 720px; margin: 14px auto; padding: 0 12px; }
+    .brand h1 { margin: 0; font-size: 1rem; line-height: 1.2; font-weight: 800; }
+    .brand small { opacity: 0.88; font-size: 0.72rem; display: block; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+    .wrap { max-width: 780px; margin: 14px auto; padding: 0 12px; }
+    .tab-panel { display: none; animation: fadeIn 0.16s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: 0 1px 4px rgba(20,83,45,0.04);
+    }
+    .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+    .stat-val { font-size: 1.38rem; font-weight: 800; color: var(--green); margin-top: 3px; }
+    .stat-sub { font-size: 0.76rem; color: #475569; margin-top: 3px; }
+
     .card {
-      background: #fff;
-      border: 1px solid #d9e3dc;
-      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
       padding: 15px;
       margin-bottom: 12px;
       box-shadow: 0 1px 4px rgba(20,83,45,0.04);
@@ -51,132 +102,317 @@
     .card h2 {
       margin: 0 0 8px;
       font-size: 0.96rem;
-      color: #14532d;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      color: var(--green);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .stat {
-      background: #fff;
-      border: 1px solid #d9e3dc;
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .stat-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.03em; }
-    .stat-val { font-size: 1.35rem; font-weight: 800; color: #14532d; margin-top: 2px; }
-    .stat-sub { font-size: 0.76rem; color: #475569; margin-top: 2px; }
+    .hint { font-size: 0.79rem; color: var(--muted); margin: 0 0 10px; }
     .badge {
-      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px;
       font-size: 0.72rem; font-weight: 700;
     }
     .b-ok { background: #dcfce7; color: #166534; }
     .b-warn { background: #fef3c7; color: #92400e; }
     .b-err { background: #fee2e2; color: #991b1b; }
     .b-gray { background: #f1f5f9; color: #475569; }
-    label { display: block; font-size: 0.8rem; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+
+    label { display: block; font-size: 0.8rem; font-weight: 700; margin: 10px 0 4px; color: #334155; }
     input, textarea, select {
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
       border-radius: 10px; font-size: 0.92rem; font-family: inherit; background: #fff;
+      color: var(--text);
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none; border-color: var(--green-2);
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14);
     }
     textarea { min-height: 82px; resize: vertical; }
+
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 10px 14px; border-radius: 10px; border: 1px solid transparent;
-      font-size: 0.86rem; font-weight: 700; cursor: pointer; text-decoration: none;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer; text-decoration: none;
+      transition: transform 0.08s ease, opacity 0.15s ease;
     }
+    .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: #15803d; color: #fff; }
+    .btn-primary { background: var(--green-2); color: #fff; }
     .btn-warn { background: #d97706; color: #fff; }
-    .btn-outline { background: #fff; color: #14532d; border-color: #cbd5e1; }
-    .btn-red { background: #dc2626; color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-outline { background: #fff; color: var(--green); border-color: #cbd5e1; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.77rem; border-radius: 8px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .hint { font-size: 0.78rem; color: #64748b; margin: 0 0 8px; }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .quick-tile {
+      border: 1px solid var(--line);
+      background: #f8faf9;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      text-decoration: none;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .quick-tile:hover { border-color: var(--green-2); background: var(--green-soft); }
+    .quick-tile strong { font-size: 0.84rem; color: var(--green); }
+    .quick-tile span { font-size: 0.73rem; color: var(--muted); }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+    .chip {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+      border-radius: 999px; padding: 5px 10px; font-size: 0.75rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover { background: var(--green-soft); border-color: var(--green-2); color: var(--green); }
+
     .rel-item {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid #e2e8f0;
+      padding: 11px 0; border-bottom: 1px solid #e2e8f0;
     }
     .rel-item:last-child { border-bottom: 0; }
     .rel-info strong { font-size: 0.94rem; }
-    .rel-info small { display: block; color: #64748b; font-size: 0.76rem; }
+    .rel-info small { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 2px; }
+
     .ai-box {
-      margin-top: 12px; padding: 12px; border-radius: 10px;
-      background: #f0fdf4; border: 1px solid #86efac; display: none;
+      margin-top: 12px; padding: 13px; border-radius: 12px;
+      background: var(--green-soft); border: 1px solid var(--green-line); display: none;
     }
     .ai-out {
-      background: #fff; border: 1px solid #d1fae5; border-radius: 8px;
-      padding: 10px; font-size: 0.86rem; white-space: pre-wrap; margin-top: 6px;
+      background: #fff; border: 1px solid #d1fae5; border-radius: 9px;
+      padding: 10px; font-size: 0.85rem; white-space: pre-wrap; margin-top: 5px;
     }
+
+    .faq-item {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      background: #fafcfb;
+    }
+    .faq-item strong { display: block; font-size: 0.86rem; color: var(--green); margin-bottom: 4px; }
+    .faq-item p { margin: 0 0 8px; font-size: 0.82rem; color: #334155; white-space: pre-line; }
+
+    .health-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: #f8fafc; border: 1px solid #e2e8f0; font-size: 0.8rem; display: none;
+    }
+    .hist-item {
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px;
+      margin-top: 8px; background: #fff; font-size: 0.82rem;
+    }
+    .log-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px;
+      padding: 9px 10px; font-size: 0.77rem; color: #334155;
+      max-height: 150px; overflow-y: auto; white-space: pre-wrap;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-inner {
+      width: 100%; max-width: 780px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav-btn {
+      background: transparent; border: 0; padding: 5px 2px;
+      color: var(--muted); font-size: 0.68rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; border-radius: 10px;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-btn.active { color: var(--green); background: var(--green-soft); }
+
     #toast {
-      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      position: fixed; left: 50%; bottom: 78px; transform: translateX(-50%);
       background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px;
-      font-size: 0.84rem; max-width: 92vw; display: none; z-index: 60;
+      font-size: 0.83rem; max-width: 92vw; display: none; z-index: 80;
       box-shadow: 0 8px 24px rgba(0,0,0,0.22); text-align: center;
     }
     #lock-screen {
-      position: fixed; inset: 0; background: #14532d; color: #fff;
-      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
+      position: fixed; inset: 0; background: linear-gradient(160deg, #14532d 0%, #052e16 100%);
+      color: #fff; display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100;
     }
     .lock-card {
-      background: #fff; color: #0f172a; width: 100%; max-width: 340px;
-      border-radius: 16px; padding: 22px; text-align: center;
-      box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+      background: #fff; color: var(--text); width: 100%; max-width: 340px;
+      border-radius: 18px; padding: 24px; text-align: center;
+      box-shadow: 0 20px 44px rgba(0,0,0,0.3);
     }
-    details summary { cursor: pointer; font-weight: 700; color: #14532d; font-size: 0.9rem; }
-    .log-box {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 9px 10px; font-size: 0.78rem; color: #334155;
-      max-height: 140px; overflow-y: auto; white-space: pre-wrap;
+    @media (min-width: 640px) {
+      .quick-grid { grid-template-columns: repeat(4, 1fr); }
     }
   </style>
 </head>
 <body>
   <div id="lock-screen">
     <div class="lock-card">
-      <div class="brand-badge" style="width:48px;height:48px;font-size:0.95rem;margin:0 auto 10px;">SD</div>
-      <h2 style="margin:0 0 6px;color:#14532d;">Panel Admin Terkunci</h2>
-      <p class="hint">Masukkan PIN Admin Anda untuk membuka panel.</p>
-      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN Admin" style="text-align:center;font-size:1.1rem;letter-spacing:0.2em;">
-      <div class="btn-row" style="justify-content:center;">
+      <div class="brand-badge" style="width:52px;height:52px;font-size:1rem;margin:0 auto 12px;">SD</div>
+      <h2 style="margin:0 0 6px;color:var(--green);">Panel Admin Terkunci</h2>
+      <p class="hint">Masukkan PIN Admin Anda untuk melanjutkan.</p>
+      <input type="password" id="unlock-pin" inputmode="numeric" placeholder="PIN Admin" style="text-align:center;font-size:1.15rem;letter-spacing:0.25em;">
+      <div class="btn-row" style="margin-top:12px;">
         <button class="btn btn-primary" style="width:100%;" onclick="bukaKunci()">Buka Panel</button>
       </div>
     </div>
   </div>
 
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-badge">SD</div>
-      <div>
-        <h1>Panel Admin Saku Dinas</h1>
-        <small>Kontrol HP &amp; Laptop — data user tetap lokal</small>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">SD</div>
+        <div>
+          <h1>Admin Saku Dinas</h1>
+          <small>Kontrol HP &amp; Laptop · Data user tetap lokal</small>
+        </div>
       </div>
+      <button class="icon-btn" onclick="muatStatus()" title="Muat ulang status terbaru">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Segarkan
+      </button>
     </div>
-    <button class="btn btn-outline btn-sm" onclick="muatStatus()">Muat Ulang</button>
   </header>
 
   <main class="wrap">
-    <div class="stats">
-      <div class="stat">
-        <div class="stat-label">Versi Aktif GitHub</div>
-        <div class="stat-val" id="st-ver">...</div>
-        <div class="stat-sub" id="st-date">Mengecek...</div>
+    <!-- TAB 1: BERANDA -->
+    <section class="tab-panel active" id="tab-home">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Versi Aktif GitHub</div>
+          <div class="stat-val" id="st-ver">...</div>
+          <div class="stat-sub" id="st-date">Mengecek...</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Status Kontrol</div>
+          <div class="stat-val" id="st-conn" style="font-size:0.98rem;margin-top:7px;">...</div>
+          <div class="stat-sub" id="st-ai">AI: -</div>
+        </div>
       </div>
-      <div class="stat">
-        <div class="stat-label">Status Koneksi</div>
-        <div class="stat-val" id="st-conn" style="font-size:1rem;margin-top:6px;">...</div>
-        <div class="stat-sub" id="st-ai">AI: -</div>
-      </div>
-    </div>
 
-    <div class="card">
-      <details id="cfg-details">
-        <summary>Pengaturan Kunci &amp; Keamanan (tersimpan di HP ini saja)</summary>
-        <p class="hint" style="margin-top:6px;">Semua kunci hanya disimpan di browser perangkat ini (<strong>tidak pernah</strong> dikirim ke mana pun selain GitHub &amp; Google Gemini).</p>
+      <div class="card">
+        <h2>Aksi Cepat</h2>
+        <div class="quick-grid">
+          <button class="quick-tile" onclick="cekKesehatanLink()">
+            <strong>Cek Link Update</strong>
+            <span>Pastikan file patch bisa diunduh</span>
+          </button>
+          <button class="quick-tile" onclick="kirimInfoWa()">
+            <strong>Info ke WA</strong>
+            <span>Kirim link update terbaru</span>
+          </button>
+          <button class="quick-tile" onclick="pindahTab('ai')">
+            <strong>Tanya Gemini AI</strong>
+            <span>Analisa keluhan user</span>
+          </button>
+          <button class="quick-tile" onclick="pindahTab('rilis')">
+            <strong>Rollback Rilis</strong>
+            <span>Balik ke versi aman</span>
+          </button>
+        </div>
+        <div class="health-box" id="health-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>Pengumuman / Catatan Update Aktif</h2>
+        <p class="hint">Teks ini muncul di banner hijau pada aplikasi Saku Dinas semua user yang sedang online.</p>
+        <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan ke GitHub</button>
+          <button class="btn btn-outline btn-sm" onclick="salinLinkPatch()">Salin Link Patch</button>
+          <a class="btn btn-outline btn-sm" id="link-releases" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">Buka GitHub</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Catatan Aktivitas</h2>
+        <div class="log-box" id="log-box">Panel siap digunakan.</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RILIS & ROLLBACK -->
+    <section class="tab-panel" id="tab-rilis">
+      <div class="card">
+        <h2>
+          <span>Riwayat Rilis &amp; Rollback</span>
+          <a class="btn btn-outline btn-sm" id="link-releases-2" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">GitHub</a>
+        </h2>
+        <p class="hint">Kalau versi terbaru bermasalah, tekan <strong>Jadikan Aktif</strong> pada versi lama yang stabil agar semua user kembali aman.</p>
+        <div id="rel-list"><p class="hint">Memuat daftar rilis...</p></div>
+      </div>
+
+      <div class="card">
+        <h2>Checklist Rilis dari Laptop</h2>
+        <p class="hint" style="margin-bottom:4px;">Untuk membuat versi kode baru (mis. `v1.4.5`), buka shortcut merah <strong>Panel Admin Saku Dinas</strong> di Desktop laptop Anda → klik <strong>Buat &amp; Rilis ke GitHub</strong>. Dari HP ini Anda bisa memantau, mengubah pengumuman, dan melakukan rollback darurat kapan saja.</p>
+      </div>
+    </section>
+
+    <!-- TAB 3: KELUHAN AI -->
+    <section class="tab-panel" id="tab-ai">
+      <div class="card">
+        <h2>Asisten Keluhan User (Gemini AI)</h2>
+        <p class="hint">Pilih cepat masalah umum atau tempel pesan WhatsApp dari user. Gemini membuatkan analisa singkat + draf balasan sopan siap salin.</p>
+        <div class="chip-row">
+          <button class="chip" onclick="isiKeluhanCepat('PDF undangan atau SPPD terpotong saat dicetak.')">PDF terpotong</button>
+          <button class="chip" onclick="isiKeluhanCepat('Aplikasi Saku Dinas tidak mau terbuka setelah diklik.')">App gagal buka</button>
+          <button class="chip" onclick="isiKeluhanCepat('User bingung cara update patch terbaru tanpa menghilangkan data lama.')">Cara update</button>
+          <button class="chip" onclick="isiKeluhanCepat('User ingin pindah laptop dan bertanya cara memindahkan semua arsip surat.')">Pindah laptop</button>
+        </div>
+        <textarea id="inp-complaint" placeholder="Tempel keluhan dari WhatsApp user di sini..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan WA</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('inp-complaint').value=''">Bersihkan</button>
+        </div>
+        <div class="ai-box" id="ai-box">
+          <strong style="color:var(--green);font-size:0.84rem;">Analisa &amp; Langkah Cek:</strong>
+          <div class="ai-out" id="ai-analysis"></div>
+          <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Catatan Tugas untuk Laptop (Perbaikan Kode):</strong>
+          <div class="ai-out" id="ai-tech"></div>
+          <strong style="color:var(--green);font-size:0.84rem;display:block;margin-top:10px;">Draf Balasan WhatsApp untuk User:</strong>
+          <div class="ai-out" id="ai-reply"></div>
+          <div class="btn-row">
+            <button class="btn btn-wa btn-sm" onclick="kirimBalasanWa()">Kirim via WhatsApp</button>
+            <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-reply', 'Draf balasan WA disalin!')">Salin WA</button>
+            <button class="btn btn-outline btn-sm" onclick="salinTeks('ai-tech', 'Catatan teknis disalin!')">Salin Catatan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Riwayat Keluhan (Lokal HP)</span>
+          <button class="btn btn-outline btn-sm" onclick="hapusRiwayatKeluhan()">Hapus Semua</button>
+        </h2>
+        <div id="hist-list"><p class="hint">Belum ada riwayat keluhan.</p></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PANDUAN CEPAT WA -->
+    <section class="tab-panel" id="tab-faq">
+      <div class="card">
+        <h2>Jawaban Siap Kirim ke WhatsApp User</h2>
+        <p class="hint">Tap <strong>Salin</strong> atau <strong>Kirim WA</strong> untuk menjawab masalah user paling sering tanpa mengetik ulang.</p>
+        <div id="faq-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETELAN -->
+    <section class="tab-panel" id="tab-setelan">
+      <div class="card">
+        <h2>Pengaturan Kunci &amp; Keamanan</h2>
+        <p class="hint">Semua token &amp; API Key <strong>hanya tersimpan di browser perangkat ini</strong>. Tidak pernah dikirim atau disimpan di GitHub.</p>
         <label for="inp-repo">Repo Updates GitHub</label>
         <input type="text" id="inp-repo" value="cecemeri48-beep/saku-dinas-updates">
-        <label for="inp-gh-token">GitHub Token (opsional — wajib hanya untuk Rollback / Edit dari HP)</label>
+        <label for="inp-gh-token">GitHub Token (wajib hanya untuk Rollback &amp; Edit Catatan dari HP)</label>
         <input type="password" id="inp-gh-token" placeholder="ghp_... atau github_pat_...">
         <label for="inp-gem-key">Gemini API Key (untuk Asisten Keluhan User)</label>
         <input type="password" id="inp-gem-key" placeholder="AIza... / AQ...">
@@ -190,59 +426,75 @@
         <input type="password" id="inp-pin" inputmode="numeric" placeholder="Kosongkan jika tidak pakai PIN">
         <div class="btn-row">
           <button class="btn btn-primary" onclick="simpanPengaturan()">Simpan Pengaturan</button>
-          <button class="btn btn-red btn-sm" onclick="hapusKunciLokal()">Hapus Kunci di HP Ini</button>
+          <button class="btn btn-outline" onclick="tesSemuaKoneksi()">Tes Koneksi</button>
+          <button class="btn btn-red btn-sm" onclick="hapusKunciLokal()">Hapus Kunci di HP</button>
         </div>
-      </details>
-    </div>
-
-    <div class="card">
-      <h2>
-        <span>1. Riwayat Rilis &amp; Rollback Darurat</span>
-        <a class="btn btn-outline btn-sm" href="https://github.com/cecemeri48-beep/saku-dinas-updates/releases" target="_blank">GitHub</a>
-      </h2>
-      <p class="hint">Jika ada rilis baru bermasalah, tekan <strong>Jadikan Aktif</strong> pada versi lama agar semua user kembali aman.</p>
-      <div id="rel-list"><p class="hint">Memuat daftar rilis...</p></div>
-    </div>
-
-    <div class="card">
-      <h2>2. Ubah Catatan Update Aktif</h2>
-      <p class="hint">Pesan ini akan terlihat di banner hijau saat user membuka Saku Dinas.</p>
-      <textarea id="inp-notes" placeholder="Catatan untuk versi yang sedang aktif..."></textarea>
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="simpanCatatanAktif()">Simpan Catatan ke GitHub</button>
+        <div class="health-box" id="test-box"></div>
       </div>
-    </div>
-
-    <div class="card">
-      <h2>3. Asisten Keluhan User (Gemini AI)</h2>
-      <p class="hint">Tempel keluhan dari WhatsApp user. Gemini akan membuatkan analisa singkat + draf balasan sopan yang siap dikirim balik ke user.</p>
-      <textarea id="inp-complaint" placeholder="Contoh: Bu/Pak, cetak PDF undangan saya terpotong di sebelah kanan kalau alamatnya panjang."></textarea>
-      <div class="btn-row">
-        <button class="btn btn-primary" id="btn-ai" onclick="tanyaGemini()">Analisa &amp; Buat Balasan WA</button>
-      </div>
-      <div class="ai-box" id="ai-box">
-        <strong style="color:#14532d;font-size:0.86rem;">Analisa &amp; Langkah Cek:</strong>
-        <div class="ai-out" id="ai-analysis"></div>
-        <strong style="color:#14532d;font-size:0.86rem;display:block;margin-top:10px;">Draf Balasan untuk User (WhatsApp):</strong>
-        <div class="ai-out" id="ai-reply"></div>
-        <div class="btn-row">
-          <button class="btn btn-outline btn-sm" onclick="salinBalasan()">Salin Balasan WA</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Catatan Aktivitas</h2>
-      <div class="log-box" id="log-box">Siap digunakan.</div>
-    </div>
+    </section>
   </main>
+
+  <nav class="bottom-nav" aria-label="Menu utama">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="home" onclick="pindahTab('home')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Beranda
+      </button>
+      <button class="nav-btn" data-tab="rilis" onclick="pindahTab('rilis')">
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Rilis
+      </button>
+      <button class="nav-btn" data-tab="ai" onclick="pindahTab('ai')">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        AI
+      </button>
+      <button class="nav-btn" data-tab="faq" onclick="pindahTab('faq')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Panduan
+      </button>
+      <button class="nav-btn" data-tab="setelan" onclick="pindahTab('setelan')">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Setelan
+      </button>
+    </div>
+  </nav>
 
   <div id="toast"></div>
 
   <script>
     const LS_KEY = "sd_web_admin_cfg_v1";
+    const LS_HIST = "sd_web_admin_hist_v1";
     let currentManifest = null;
     let currentManifestSha = "";
+
+    const FAQ_ITEMS = [
+      {
+        title: "Cara Update Saku Dinas (Data Lama Aman)",
+        text: "Silakan buka Saku Dinas → klik 'Kelola Data' → pilih 'Cek Update Online' lalu klik 'Update Sekarang'. Jika masih pakai versi lama sebelum v1.4.4, pilih 'Update Patch (.zip)' lalu masukkan file patch dari Admin. Semua surat, SPPD, & kop tetap 100% aman."
+      },
+      {
+        title: "Aplikasi Tidak Mau Terbuka",
+        text: "Pastikan folder Saku Dinas sudah diekstrak (bukan dibuka dari dalam ZIP). Tutup tab lama, lalu klik 2 kali file 'Buka_Saku_Dinas_Senyap.vbs' atau 'Buka_Saku_Dinas.bat'. Jika antivirus menahan, pilih Izinkan/Allow."
+      },
+      {
+        title: "Cara Backup Data Sebelum Pindah Laptop",
+        text: "Klik tombol 'Backup ZIP' di menu kiri bawah Saku Dinas → simpan file hasil download ke Flashdisk/Google Drive. Di laptop baru, buka Saku Dinas → 'Kelola Data' → 'Restore Backup ZIP' lalu pilih file tadi."
+      },
+      {
+        title: "Cara Ganti Kop Surat & Logo",
+        text: "Buka Saku Dinas → klik menu 'Pengaturan Default' → ubah nama instansi, alamat, logo, atau penandatangan → klik 'Simpan'. Perubahan langsung berlaku untuk surat berikutnya."
+      }
+    ];
+
+    function pindahTab(name) {
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      const p = document.getElementById("tab-" + name);
+      const b = document.querySelector(`.nav-btn[data-tab="${name}"]`);
+      if (p) p.classList.add("active");
+      if (b) b.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
 
     function loadCfg() {
       try {
@@ -259,9 +511,7 @@
       }
     }
 
-    function saveCfg(cfg) {
-      localStorage.setItem(LS_KEY, JSON.stringify(cfg));
-    }
+    function saveCfg(cfg) { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); }
 
     async function sha256Hex(text) {
       const buf = new TextEncoder().encode(text);
@@ -274,7 +524,7 @@
       el.textContent = msg;
       el.style.display = "block";
       clearTimeout(window.__tmr);
-      window.__tmr = setTimeout(() => el.style.display = "none", 4200);
+      window.__tmr = setTimeout(() => el.style.display = "none", 3800);
     }
 
     function logMsg(msg) {
@@ -289,23 +539,20 @@
       document.getElementById("sel-gem-model").value = c.gemModel;
       document.getElementById("inp-gh-token").placeholder = c.ghToken ? "Tersimpan (isi baru untuk mengganti)" : "ghp_... atau github_pat_...";
       document.getElementById("inp-gem-key").placeholder = c.gemKey ? "Tersimpan (isi baru untuk mengganti)" : "AIza... / AQ...";
-      document.getElementById("st-ai").textContent = c.gemKey ? `AI: Siap (${c.gemModel})` : "AI: Isi API Key di Pengaturan";
-      if (!c.ghToken && !c.gemKey) {
-        document.getElementById("cfg-details").open = true;
-      }
+      document.getElementById("st-ai").textContent = c.gemKey ? `AI: Siap (${c.gemModel})` : "AI: Belum diisi";
+      document.getElementById("link-releases").href = `https://github.com/${c.repo}/releases`;
+      document.getElementById("link-releases-2").href = `https://github.com/${c.repo}/releases`;
     }
 
     async function simpanPengaturan() {
       const c = loadCfg();
-      const repo = document.getElementById("inp-repo").value.trim() || "cecemeri48-beep/saku-dinas-updates";
+      c.repo = document.getElementById("inp-repo").value.trim() || "cecemeri48-beep/saku-dinas-updates";
       const gh = document.getElementById("inp-gh-token").value.trim();
       const gem = document.getElementById("inp-gem-key").value.trim();
-      const model = document.getElementById("sel-gem-model").value;
       const pin = document.getElementById("inp-pin").value.trim();
-      c.repo = repo;
       if (gh) c.ghToken = gh;
       if (gem) c.gemKey = gem;
-      c.gemModel = model;
+      c.gemModel = document.getElementById("sel-gem-model").value;
       if (pin) c.pinHash = await sha256Hex(pin);
       saveCfg(c);
       document.getElementById("inp-gh-token").value = "";
@@ -321,7 +568,7 @@
       if (!confirm("Hapus semua token & API key dari browser perangkat ini?")) return;
       localStorage.removeItem(LS_KEY);
       isiFormDariCfg();
-      toast("Semua kunci dihapus dari perangkat ini.");
+      toast("Semua kunci dihapus.");
       logMsg("Kunci lokal dibersihkan.");
     }
 
@@ -345,13 +592,7 @@
       return h;
     }
 
-    function utf8ToB64(str) {
-      return btoa(unescape(encodeURIComponent(str)));
-    }
-
-    function b64ToUtf8(b64) {
-      return decodeURIComponent(escape(atob(b64.replace(/\s+/g, ""))));
-    }
+    function utf8ToB64(str) { return btoa(unescape(encodeURIComponent(str))); }
 
     async function muatStatus() {
       const c = loadCfg();
@@ -364,7 +605,7 @@
         document.getElementById("st-date").textContent = (currentManifest.created_at || "").slice(0, 10) || "Aktif";
         document.getElementById("inp-notes").value = currentManifest.notes || "";
         connEl.innerHTML = c.ghToken
-          ? `<span class="badge b-ok">Online + Token</span>`
+          ? `<span class="badge b-ok">Kontrol Penuh</span>`
           : `<span class="badge b-warn">Lihat Saja</span>`;
       } catch (e) {
         document.getElementById("st-ver").textContent = "-";
@@ -374,9 +615,8 @@
       }
 
       try {
-        const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases?per_page=15`, {
-          headers: ghHeaders(c.ghToken),
-          cache: "no-store",
+        const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases?per_page=20`, {
+          headers: ghHeaders(c.ghToken), cache: "no-store",
         });
         const list = rr.ok ? await rr.json() : [];
         const box = document.getElementById("rel-list");
@@ -388,33 +628,89 @@
         box.innerHTML = list.map(r => {
           const tag = r.tag_name || "";
           const tgl = (r.published_at || "").slice(0, 10);
+          const zip = (r.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
+          const sizeKb = zip ? Math.round(zip.size / 1024) + " KB" : "";
           const isAktif = tag === "v" + activeVer || tag === activeVer;
           const badge = isAktif ? `<span class="badge b-ok">Aktif</span>` : `<span class="badge b-gray">Arsip</span>`;
+          const dl = zip ? `<a class="btn btn-outline btn-sm" href="${zip.browser_download_url}" target="_blank">ZIP</a>` : "";
           const action = isAktif
-            ? `<span style="font-size:0.78rem;color:#64748b;">Aktif sekarang</span>`
+            ? `<span style="font-size:0.75rem;color:#64748b;">Aktif</span>`
             : `<button class="btn btn-warn btn-sm" onclick="rollbackKe('${tag}')">Jadikan Aktif</button>`;
           return `<div class="rel-item">
             <div class="rel-info">
               <strong>${tag} ${badge}</strong>
-              <small>Rilis: ${tgl}</small>
+              <small>${tgl}${sizeKb ? " · " + sizeKb : ""}</small>
             </div>
-            <div>${action}</div>
+            <div style="display:flex;gap:6px;align-items:center;">${dl}${action}</div>
           </div>`;
         }).join("");
       } catch (e) {
-        logMsg("Gagal memuat daftar rilis: " + e.message);
+        logMsg("Gagal memuat rilis: " + e.message);
       }
+    }
+
+    async function cekKesehatanLink() {
+      const box = document.getElementById("health-box");
+      box.style.display = "block";
+      box.innerHTML = "Sedang mengecek link <code>version.json</code> &amp; file patch...";
+      const c = loadCfg();
+      try {
+        const mr = await fetch(`https://raw.githubusercontent.com/${c.repo}/main/version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!mr.ok) throw new Error("version.json HTTP " + mr.status);
+        const m = await mr.json();
+        const url = m.patch_url || "";
+        box.innerHTML = `<div><span class="badge b-ok">OK</span> <strong>version.json</strong> aktif (v${m.version})</div>`
+          + `<div style="margin-top:4px;">File patch: <code>${m.patch_filename || "-"}</code></div>`
+          + `<div style="margin-top:4px;">URL: <a href="${url}" target="_blank">Cek Unduhan</a></div>`;
+        toast("Link update sehat & aktif!");
+        logMsg(`Health check OK: v${m.version}`);
+      } catch (e) {
+        box.innerHTML = `<span class="badge b-err">Gagal</span> ${e.message}`;
+        toast("Health check gagal.");
+      }
+    }
+
+    async function tesSemuaKoneksi() {
+      const box = document.getElementById("test-box");
+      box.style.display = "block";
+      box.textContent = "Mengecek koneksi GitHub & Gemini...";
+      const c = loadCfg();
+      let lines = [];
+      try {
+        const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: ghHeaders(c.ghToken), cache: "no-store" });
+        lines.push(r.ok ? `GitHub Repo: OK (HTTP ${r.status})` : `GitHub Repo: Gagal (HTTP ${r.status})`);
+      } catch (e) { lines.push("GitHub Repo: Error " + e.message); }
+      if (c.ghToken) {
+        try {
+          const u = await fetch("https://api.github.com/user", { headers: ghHeaders(c.ghToken), cache: "no-store" });
+          if (u.ok) {
+            const ud = await u.json();
+            lines.push(`GitHub Token: Valid (${ud.login})`);
+          } else {
+            lines.push(`GitHub Token: Tidak valid (HTTP ${u.status})`);
+          }
+        } catch (e) { lines.push("GitHub Token: Error " + e.message); }
+      } else {
+        lines.push("GitHub Token: Belum diisi (mode Lihat Saja)");
+      }
+      if (c.gemKey) {
+        try {
+          const gm = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.gemKey)}`);
+          lines.push(gm.ok ? "Gemini API Key: Valid & siap dipakai!" : `Gemini API Key: HTTP ${gm.status}`);
+        } catch (e) { lines.push("Gemini API Key: Error " + e.message); }
+      } else {
+        lines.push("Gemini API Key: Belum diisi");
+      }
+      box.innerHTML = lines.join("<br>");
     }
 
     async function ambilShaManifest(c) {
       const r = await fetch(`https://api.github.com/repos/${c.repo}/contents/version.json`, {
-        headers: ghHeaders(c.ghToken),
-        cache: "no-store",
+        headers: ghHeaders(c.ghToken), cache: "no-store",
       });
-      if (!r.ok) throw new Error("Gagal membaca version.json via API (HTTP " + r.status + "). Cek GitHub Token.");
+      if (!r.ok) throw new Error("Cek GitHub Token Anda (HTTP " + r.status + ").");
       const d = await r.json();
       currentManifestSha = d.sha || "";
-      return d;
     }
 
     async function tulisManifestGithub(c, payload, message) {
@@ -429,30 +725,19 @@
           branch: "main",
         }),
       });
-      if (!r.ok) {
-        const txt = await r.text();
-        throw new Error("HTTP " + r.status + ": " + txt.slice(0, 180));
-      }
+      if (!r.ok) throw new Error("HTTP " + r.status + ": " + (await r.text()).slice(0, 160));
     }
 
     async function simpanCatatanAktif() {
       const c = loadCfg();
-      if (!c.ghToken) {
-        document.getElementById("cfg-details").open = true;
-        toast("Isi GitHub Token dulu di Pengaturan agar bisa mengubah catatan.");
-        return;
-      }
-      if (!currentManifest) {
-        toast("Manifest belum termuat.");
-        return;
-      }
+      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token dulu di tab Setelan."); return; }
+      if (!currentManifest) { toast("Manifest belum termuat."); return; }
       const notes = document.getElementById("inp-notes").value.trim();
-      if (!confirm("Simpan catatan update ini ke GitHub?")) return;
+      if (!confirm("Simpan pengumuman/catatan ini ke GitHub?")) return;
       try {
-        const updated = { ...currentManifest, notes };
-        await tulisManifestGithub(c, updated, `docs: update catatan v${updated.version}`);
+        await tulisManifestGithub(c, { ...currentManifest, notes }, `docs: update catatan v${currentManifest.version}`);
         toast("Catatan berhasil diperbarui!");
-        logMsg(`Catatan v${updated.version} diperbarui dari HP.`);
+        logMsg(`Catatan v${currentManifest.version} diperbarui.`);
         await muatStatus();
       } catch (e) {
         toast("Gagal: " + e.message);
@@ -462,11 +747,7 @@
 
     async function rollbackKe(tag) {
       const c = loadCfg();
-      if (!c.ghToken) {
-        document.getElementById("cfg-details").open = true;
-        toast("Isi GitHub Token dulu di Pengaturan agar bisa Rollback.");
-        return;
-      }
+      if (!c.ghToken) { pindahTab("setelan"); toast("Isi GitHub Token dulu di tab Setelan."); return; }
       if (!confirm(`Jadikan ${tag} sebagai versi aktif di GitHub?\n\nSemua user akan diarahkan ke ${tag}.`)) return;
       try {
         const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases/tags/${encodeURIComponent(tag)}`, {
@@ -475,8 +756,7 @@
         if (!rr.ok) throw new Error("Gagal membaca rilis " + tag);
         const info = await rr.json();
         const zip = (info.assets || []).find(a => (a.name || "").toLowerCase().endsWith(".zip"));
-        if (!zip) throw new Error("Rilis ini tidak memiliki file .zip patch.");
-
+        if (!zip) throw new Error("Rilis tidak memiliki file .zip patch.");
         const payload = {
           app: "saku-dinas",
           version: tag.replace(/^[vV]/, ""),
@@ -496,23 +776,66 @@
       }
     }
 
+    function salinLinkPatch() {
+      const url = currentManifest && currentManifest.patch_url ? currentManifest.patch_url : "";
+      if (!url) { toast("Link patch belum tersedia."); return; }
+      navigator.clipboard.writeText(url).then(() => toast("Link patch disalin!")).catch(() => toast(url));
+    }
+
+    function kirimInfoWa() {
+      if (!currentManifest) { toast("Status belum termuat."); return; }
+      const txt = `Update Saku Dinas v${currentManifest.version}\n\n${currentManifest.notes || ""}\n\nDownload patch (untuk versi lama):\n${currentManifest.patch_url || ""}\n\n(Data surat & kop lama tetap 100% aman.)`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    }
+
+    function isiKeluhanCepat(text) {
+      document.getElementById("inp-complaint").value = text;
+    }
+
+    function loadHist() {
+      try { return JSON.parse(localStorage.getItem(LS_HIST) || "[]"); } catch (_) { return []; }
+    }
+    function renderHist() {
+      const box = document.getElementById("hist-list");
+      const list = loadHist();
+      if (!list.length) { box.innerHTML = `<p class="hint">Belum ada riwayat keluhan.</p>`; return; }
+      box.innerHTML = list.map((h, i) => `
+        <div class="hist-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+            <strong>${h.date}</strong>
+            <span class="badge ${h.done ? "b-ok" : "b-warn"}">${h.done ? "Selesai" : "Baru"}</span>
+          </div>
+          <div style="margin:4px 0;">${h.complaint.replace(/</g, "&lt;")}</div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-outline btn-sm" onclick="toggleDoneHist(${i})">${h.done ? "Tandai Baru" : "Tandai Selesai"}</button>
+            <button class="btn btn-outline btn-sm" onclick="isiKeluhanCepat(${JSON.stringify(h.complaint)})">Pakai Lagi</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function toggleDoneHist(i) {
+      const list = loadHist();
+      if (!list[i]) return;
+      list[i].done = !list[i].done;
+      localStorage.setItem(LS_HIST, JSON.stringify(list));
+      renderHist();
+    }
+    function hapusRiwayatKeluhan() {
+      if (!confirm("Hapus semua riwayat keluhan lokal di HP ini?")) return;
+      localStorage.removeItem(LS_HIST);
+      renderHist();
+    }
+
     async function tanyaGemini() {
       const c = loadCfg();
-      if (!c.gemKey) {
-        document.getElementById("cfg-details").open = true;
-        toast("Isi Gemini API Key dulu di Pengaturan.");
-        return;
-      }
+      if (!c.gemKey) { pindahTab("setelan"); toast("Isi Gemini API Key dulu di tab Setelan."); return; }
       const complaint = document.getElementById("inp-complaint").value.trim();
-      if (!complaint) {
-        toast("Tulis dulu keluhan dari user.");
-        return;
-      }
+      if (!complaint) { toast("Tulis dulu keluhan dari user."); return; }
       const btn = document.getElementById("btn-ai");
       btn.disabled = true;
       btn.textContent = "Menganalisa...";
       try {
-        const sys = "Anda adalah asisten admin untuk aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat & langkah pengecekan dalam Bahasa Indonesia sederhana\", \"whatsapp_reply\": \"draf balasan ramah & jelas siap kirim via WhatsApp ke user\"}";
+        const sys = "Anda adalah asisten admin aplikasi kantor portabel Saku Dinas (Surat, Undangan, SPPD, Arsip, Auto-Update lokal). Balas HANYA JSON valid: {\"analysis\": \"analisa singkat & langkah pengecekan dalam Bahasa Indonesia sederhana\", \"tech_note\": \"ringkasan teknis singkat untuk diperbaiki nanti di laptop admin\", \"whatsapp_reply\": \"draf balasan ramah & jelas siap kirim via WhatsApp ke user\"}";
         const body = {
           systemInstruction: { parts: [{ text: sys }] },
           contents: [{ role: "user", parts: [{ text: "Keluhan user:\n" + complaint }] }],
@@ -524,25 +847,26 @@
         let lastErr = "";
         for (const m of models) {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(c.gemKey)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
           });
-          if (r.ok) {
-            data = await r.json();
-            break;
-          }
+          if (r.ok) { data = await r.json(); break; }
           lastErr = `HTTP ${r.status} (${m})`;
           if (![404, 429, 500, 503].includes(r.status)) break;
         }
         if (!data) throw new Error("Gemini tidak merespons: " + lastErr);
-        const text = data.candidates[0].content.parts[0].text;
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(data.candidates[0].content.parts[0].text);
         document.getElementById("ai-analysis").textContent = parsed.analysis || "-";
+        document.getElementById("ai-tech").textContent = parsed.tech_note || "-";
         document.getElementById("ai-reply").textContent = parsed.whatsapp_reply || "-";
         document.getElementById("ai-box").style.display = "block";
+
+        const hist = loadHist();
+        hist.unshift({ date: new Date().toLocaleString("id-ID"), complaint, done: false });
+        localStorage.setItem(LS_HIST, JSON.stringify(hist.slice(0, 20)));
+        renderHist();
+
         toast("Analisa selesai!");
-        logMsg("Gemini AI berhasil menganalisa keluhan.");
+        logMsg("Gemini AI menganalisa keluhan.");
       } catch (e) {
         toast("Gagal: " + e.message);
         logMsg("GAGAL AI: " + e.message);
@@ -552,18 +876,39 @@
       }
     }
 
-    async function salinBalasan() {
+    function salinTeks(id, okMsg) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => toast(okMsg)).catch(() => toast("Tekan tahan teks untuk menyalin."));
+    }
+    function kirimBalasanWa() {
       const txt = document.getElementById("ai-reply").textContent;
-      try {
-        await navigator.clipboard.writeText(txt);
-        toast("Draf balasan WhatsApp disalin!");
-      } catch (_) {
-        toast("Tekan tahan teks untuk menyalin.");
-      }
+      window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+    }
+
+    function renderFaq() {
+      const box = document.getElementById("faq-list");
+      box.innerHTML = FAQ_ITEMS.map((f, idx) => `
+        <div class="faq-item">
+          <strong>${f.title}</strong>
+          <p>${f.text}</p>
+          <div class="btn-row" style="margin-top:0;">
+            <button class="btn btn-outline btn-sm" onclick="salinFaq(${idx})">Salin</button>
+            <button class="btn btn-wa btn-sm" onclick="waFaq(${idx})">Kirim WA</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function salinFaq(i) {
+      navigator.clipboard.writeText(FAQ_ITEMS[i].text).then(() => toast("Jawaban disalin!")).catch(() => toast("Gagal menyalin."));
+    }
+    function waFaq(i) {
+      window.open("https://wa.me/?text=" + encodeURIComponent(FAQ_ITEMS[i].text), "_blank");
     }
 
     document.addEventListener("DOMContentLoaded", () => {
       isiFormDariCfg();
+      renderFaq();
+      renderHist();
       const c = loadCfg();
       if (c.pinHash) {
         document.getElementById("lock-screen").style.display = "flex";
