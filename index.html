@@ -160,9 +160,19 @@
       .ascii-pre { font-size: 7.8px; }
     }
 
+    /* Split Body: Left Terminal Buffer + Right ASCII Dock (Desktop) */
+    .tty-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
     /* Scrollable Terminal Buffer */
     .tty-screen {
       flex: 1;
+      min-width: 0;
       overflow-y: auto;
       padding: 14px 14px 10px;
       white-space: pre-wrap;
@@ -170,6 +180,38 @@
       overflow-wrap: anywhere;
       scrollbar-width: thin;
       scrollbar-color: #1f422d var(--bg);
+    }
+
+    /* Dedicated ASCII Stage Dock (top compact on mobile, right panel on desktop) */
+    .holo-dock {
+      display: none;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      border-top: 1px dashed var(--line);
+      background: rgba(5, 10, 7, 0.45);
+      overflow: hidden;
+    }
+    .holo-dock.has-stage { display: flex; }
+
+    @media (min-width: 960px) {
+      .tty-body { flex-direction: row; }
+      .holo-dock {
+        border-top: 0;
+        border-left: 1px dashed var(--line);
+        width: clamp(360px, 38vw, 520px);
+        padding: 16px 20px;
+        flex-direction: column;
+      }
+      .holo-dock .ascii-stage {
+        margin: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .holo-dock .ascii-stage-head { width: 100%; }
     }
     .tty-screen::-webkit-scrollbar { width: 7px; }
     .tty-screen::-webkit-scrollbar-thumb { background: #1f422d; }
@@ -408,7 +450,10 @@
       </div>
     </header>
 
-    <main class="tty-screen" id="screen" onclick="focusInput(event)"></main>
+    <div class="tty-body">
+      <main class="tty-screen" id="screen" onclick="focusInput(event)"></main>
+      <aside class="holo-dock" id="holo-dock" aria-label="Live ASCII Stage"></aside>
+    </div>
 
     <div class="suggest-bar" id="suggest-bar"></div>
 
@@ -536,18 +581,20 @@
       bX.style.marginRight = "0";
       bX.style.fontSize = "0.68rem";
       bX.textContent = "[x]";
-      bX.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) clearInterval(activeFaceTimer); wrap.remove(); };
+      const dock = document.getElementById("holo-dock");
+      bX.onclick = (ev) => { ev.stopPropagation(); if (activeFaceTimer) { clearInterval(activeFaceTimer); activeFaceTimer = null; } dock.innerHTML = ""; dock.classList.remove("has-stage"); };
       ctrls.appendChild(bX);
       head.appendChild(lbl); head.appendChild(ctrls);
 
       const pre = document.createElement("pre");
       pre.className = "ascii-pre";
-      pre.style.fontSize = window.innerWidth < 520 ? "6.2px" : "9.5px";
+      pre.style.fontSize = window.innerWidth < 520 ? "5.8px" : (window.innerWidth >= 960 ? "9.2px" : "8.0px");
       pre.style.lineHeight = "1.02";
       pre.style.letterSpacing = "0.02em";
       wrap.appendChild(head); wrap.appendChild(pre);
-      screen.appendChild(wrap);
-      screen.scrollTop = screen.scrollHeight;
+      dock.innerHTML = "";
+      dock.appendChild(wrap);
+      dock.classList.add("has-stage");
 
       const baseLines = FACE_ASCII.split("\n");
       const H = baseLines.length;
@@ -628,7 +675,8 @@
       bClose.style.marginRight = "0";
       bClose.style.fontSize = "0.68rem";
       bClose.textContent = "[x]";
-      bClose.onclick = (ev) => { ev.stopPropagation(); if (activeHoloTimer) clearInterval(activeHoloTimer); wrap.remove(); };
+      const dock = document.getElementById("holo-dock");
+      bClose.onclick = (ev) => { ev.stopPropagation(); if (activeHoloTimer) { clearInterval(activeHoloTimer); activeHoloTimer = null; } dock.innerHTML = ""; dock.classList.remove("has-stage"); };
       ctrls.appendChild(bClose);
       head.appendChild(lbl); head.appendChild(ctrls);
 
@@ -637,8 +685,9 @@
       const foot = document.createElement("div");
       foot.className = "ascii-wave";
       wrap.appendChild(head); wrap.appendChild(pre); wrap.appendChild(foot);
-      screen.appendChild(wrap);
-      screen.scrollTop = screen.scrollHeight;
+      dock.innerHTML = "";
+      dock.appendChild(wrap);
+      dock.classList.add("has-stage");
 
       const W = 54, H = 20;
       const shades = ".,-~:;=!*#$@";
