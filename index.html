@@ -329,10 +329,13 @@
       border: 1px solid var(--line);
       color: var(--muted);
       font: inherit;
-      font-size: 0.74rem;
-      padding: 5px 10px;
-      min-height: 32px;
+      font-size: 0.71rem;
+      padding: 4px 8px;
+      min-height: 30px;
       cursor: pointer;
+    }
+    @media (min-width: 960px) {
+      .quickbar { justify-content: center; flex-wrap: wrap; gap: 5px; }
     }
     .qcmd:hover, .qcmd:active {
       border-color: var(--g-hi);
@@ -541,7 +544,7 @@
 
     <form class="prompt-bar" onsubmit="handleSubmit(event)">
       <div class="prompt-label">admin@saku-dinas:<span>~</span>$</div>
-      <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik perintah (mis: help)" onkeydown="handleKeys(event)">
+      <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik perintah (help)" onkeydown="handleKeys(event)">
       <button type="submit" class="exec-btn">RUN</button>
     </form>
   </div>
@@ -766,7 +769,7 @@
       wrap.style.border = "0";
       wrap.style.background = "transparent";
       wrap.style.boxShadow = "none";
-      wrap.style.padding = "4px 0";
+      wrap.style.padding = "12px 14px";
 
       const head = document.createElement("div");
       head.className = "ascii-stage-head";
