@@ -295,6 +295,41 @@
     }
     .holo-dock.has-stage { display: flex; }
 
+    @media (orientation: landscape) and (max-height: 520px) {
+      .tty-head { height: 28px; font-size: 0.68rem; }
+      .tty-body { flex-direction: row; }
+      .tty-screen { padding: 8px 10px 6px; font-size: 11.5px; line-height: 1.38; }
+      .ascii { font-size: 7px; margin-bottom: 6px; }
+      .holo-dock {
+        border-top: 0;
+        border-left: 1px dashed var(--line);
+        width: 40vw;
+        max-width: 340px;
+        padding: 4px 8px;
+        flex-direction: column;
+      }
+      .holo-dock .ascii-stage {
+        margin: 0;
+        padding: 6px 8px !important;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .holo-dock .ascii-stage-head {
+        width: 100%;
+        font-size: 0.58rem;
+        padding-bottom: 3px;
+        margin-bottom: 3px;
+      }
+      .holo-dock .ascii-pre { font-size: 4.8px !important; line-height: 1.0 !important; }
+      .holo-dock .hud-box { font-size: 0.58rem; margin-top: 4px; padding-top: 4px; line-height: 1.3; }
+      .quickbar { padding: 3px 8px; gap: 4px; }
+      .qcmd { min-height: 26px; padding: 3px 7px; font-size: 0.68rem; }
+      .prompt-bar { padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); }
+      .prompt-input { font-size: 13px; }
+      .exec-btn { min-height: 28px; padding: 4px 8px; font-size: 0.68rem; }
+    }
     @media (min-width: 960px) {
       .tty-body { flex-direction: row; }
       .holo-dock {
