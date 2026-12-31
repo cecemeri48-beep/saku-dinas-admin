@@ -9,7 +9,7 @@
   <title>admin@saku-dinas: ~</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #030604;
@@ -25,6 +25,48 @@
       --cyan: #67e8f9;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
     }
+    body.font-vt323 {
+      --mono: 'VT323', ui-monospace, Consolas, monospace;
+      font-size: 18px;
+      line-height: 1.32;
+    }
+    body.font-vt323 .prompt-input { font-size: 19px; }
+    body.font-vt323 .qcmd, body.font-vt323 .exec-btn { font-size: 0.92rem; }
+    .nc-menu {
+      border: 2px double var(--g-hi);
+      background: rgba(5, 14, 9, 0.92);
+      padding: 10px 14px;
+      margin: 6px 0 8px;
+      max-width: 500px;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.14);
+    }
+    .nc-title {
+      color: #030604;
+      background: var(--g-hi);
+      font-weight: 700;
+      padding: 2px 8px;
+      margin: -10px -14px 10px;
+      text-align: center;
+      letter-spacing: 0.06em;
+    }
+    .nc-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font: inherit;
+      padding: 6px 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .nc-item:hover, .nc-item:active {
+      background: var(--g-hi);
+      color: #030604;
+    }
+    .nc-item span:first-child { font-weight: 700; }
 
     * { box-sizing: border-box; }
     html, body {
@@ -599,6 +641,7 @@
     <div class="suggest-bar" id="suggest-bar"></div>
 
     <div class="quickbar" aria-label="Quick commands">
+      <button class="qcmd" onclick="runCmd('menu')">menu</button>
       <button class="qcmd" onclick="runCmd('help')">help</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
       <button class="qcmd" onclick="runCmd('face')">face</button>
@@ -623,7 +666,7 @@
     </div>
 
     <form class="prompt-bar" onsubmit="handleSubmit(event)">
-      <div class="prompt-label">admin@saku-dinas:<span>~</span>$</div>
+      <div class="prompt-label" id="prompt-label">admin@saku-dinas:<span>~</span>$</div>
       <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik help..." onkeydown="handleKeys(event)">
       <button type="submit" class="exec-btn">RUN</button>
     </form>
@@ -643,7 +686,7 @@
     const FACE_ASCII = "                          ........\n                   .:::---=======----::..\n               .:--==++***########***++=--:..\n            .:-=++*##%%%%%%%%%%%%%%%%%##*++=-:.\n         .:-==+*#%%%%%%%%%%%%%%%%%%%%%%%%%#*+=-:\n       .:-=+*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#+-:\n      .-=+*#%%%%%%%%%%%%@@@@@@@@@@@@@@%#*-:\n    .:-=*##+-:...     ..-=*#%%%@%%%%%%*+--:--+###+=\n   .:=+*=::::-=+*####**+++**#%%%%%%%%####%%%%##+++=-\n  .:=+*+*%%%%%#%###%%#%%%%###*#%%%%%#**##=: .   .\n .:-+*%%%%%##*+.   . :::-=*##+=+#%%%%*#%:.     *%=\n .-=*#%%%#*+:        %%*:..*%+=+*#%%%#**+#+==-=**++++:\n.:=+*%%%%%#*++*#+---*###%%###**#%%%%%%####%%%%%#%####*=\n.-=+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%###%%%%%%%%%%#*=\n.-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%%%%#*=-\n.-=*#%%%%%%%%%%%%%%%%%%%@%%%%%%%%%%@@%%@@%%%%%%%%%%%%%*=-\n.:=+#%%%%%%%%%%%%%%%%@@@@@%%%**%%%#=-*%%%#+:*#%%%%%%%#*=-\n :-=*#%%%%%%%%%%%%%%%%%@@@%%%*=#**-   =++*+=+#%%%%%%%#+=.\n .:-=*#%%%%%%%%%%%%%%%%%%%%%%%####%%%%%%%%%%%%%%%%%%#*=-\n  .-=+*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%#*=-:\n  .:-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%#*+++**==+*#%%%#+=-:.\n   .:-=*#%%%%%%%%%%%%%%%%%%%%%%#+=-:::.....:::::+*+=-:\n     :-=+*%%%%%%%%%%%%%%%##*-..  .:::--:---:::::-=--.\n      .:-+*#%%%%%%%%%%%%%%%%##****++++****++*+++=-:.\n        .:-=+*#%%%%%%%%%%%%%%%%%%###*++=++++++=-:.\n          .:-=++*##%%%%%%%%%%%%%%%%%%%%##*++=-:.\n            ..:--=++***###%%%%%%%###**++=--:.\n                ..::---==++++++++===--::..\n                      ....::::::....";
     const LS_UI = "sd_web_admin_ui_v1";
     const COMMANDS = [
-      "help", "status", "boot", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme",
+      "help", "menu", "nc", "status", "ver", "dir", "boot", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme", "font", "dos",
       "neofetch", "releases", "check", "ping", "notes", "rollback",
       "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
@@ -651,14 +694,63 @@
       try {
         return {
           theme: "green",
+          font: "mono",
+          dosMode: false,
           matrix: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           sound: false,
           dockMode: "face",
           ...JSON.parse(localStorage.getItem(LS_UI) || "{}"),
         };
       } catch (_) {
-        return { theme: "green", matrix: true, sound: false, dockMode: "face" };
+        return { theme: "green", font: "mono", dosMode: false, matrix: true, sound: false, dockMode: "face" };
       }
+    }
+    let dosMode = false;
+    function applyFont(name, persist = true) {
+      const isRetro = name === "vt323";
+      document.body.classList.toggle("font-vt323", isRetro);
+      if (persist) saveUiPrefs({ font: isRetro ? "vt323" : "mono" });
+    }
+    function applyDosMode(on, persist = true) {
+      dosMode = !!on;
+      const lbl = document.getElementById("prompt-label");
+      const title = document.querySelector(".tty-title");
+      if (lbl) lbl.innerHTML = dosMode ? `C:\\SAKU-DINAS&gt;` : `admin@saku-dinas:<span>~</span>$`;
+      if (title) title.textContent = dosMode ? `MS-DOS 6.22 — C:\\SAKU-DINAS` : `admin@saku-dinas: ~/updates (tty0)`;
+      if (persist) saveUiPrefs({ dosMode });
+    }
+    function biosPostBeep() {
+      if (!soundEnabled) return;
+      beep(880, 0.11, 0.05);
+      setTimeout(() => beep(1174, 0.06, 0.03), 130);
+    }
+    function cmdMenu() {
+      const box = document.createElement("div");
+      box.className = "nc-menu";
+      const title = document.createElement("div");
+      title.className = "nc-title";
+      title.textContent = "SAKU-DINAS COMMANDER v2.0";
+      box.appendChild(title);
+      const items = [
+        ["[F1] STATUS", "Cek versi & koneksi", () => runCmd("status")],
+        ["[F2] RELEASES", "Daftar rilis & rollback", () => runCmd("releases")],
+        ["[F3] AI PATCH", "Perbaiki bug via Gemini", () => prefill("patch ")],
+        ["[F4] AI TRIAGE", "Analisa keluhan + WA", () => prefill("ai ")],
+        ["[F5] PASTE KEYS", "Paste Gemini / GitHub", () => openConfigModal()],
+        ["[F6] FAQ / WA", "Jawaban siap kirim", () => runCmd("faq")],
+        ["[F7] FACE / HOLO", "Live ASCII & 3D", () => runCmd("face")],
+        ["[F8] THEME / DOS", "Ganti warna & mode DOS", () => { runCmd("theme"); }],
+        ["[F9] FONT RETRO", "Toggle VT323 / Mono", () => runCmd("font")],
+      ];
+      for (const [k, d, fn] of items) {
+        const b = document.createElement("button");
+        b.className = "nc-item";
+        b.innerHTML = `<span>${esc(k)}</span><span class="c-dim">${esc(d)}</span>`;
+        b.onclick = fn;
+        box.appendChild(b);
+      }
+      screen.appendChild(box);
+      screen.scrollTop = screen.scrollHeight;
     }
     function saveUiPrefs(patch) {
       const next = { ...loadUiPrefs(), ...patch };
@@ -1344,7 +1436,11 @@
     }
 
     function printPromptEcho(cmd) {
-      print(`<span class="c-ok">admin@saku-dinas</span>:<span class="c-cyan">~</span>$ <span class="c-cmd">${esc(cmd)}</span>`);
+      if (dosMode) {
+        print(`<span class="c-ok">C:\\SAKU-DINAS&gt;</span> <span class="c-cmd">${esc(cmd)}</span>`);
+      } else {
+        print(`<span class="c-ok">admin@saku-dinas</span>:<span class="c-cyan">~</span>$ <span class="c-cmd">${esc(cmd)}</span>`);
+      }
     }
 
     function focusInput(ev) {
@@ -1476,6 +1572,31 @@
       try {
         if (cmd === "clear" || cmd === "cls") {
           screen.innerHTML = "";
+          return;
+        }
+        if (cmd === "menu" || cmd === "nc") {
+          cmdMenu();
+          return;
+        }
+        if (cmd === "font") {
+          const isRetro = document.body.classList.contains("font-vt323");
+          const target = rest === "vt323" ? "vt323" : rest === "mono" ? "mono" : (isRetro ? "mono" : "vt323");
+          applyFont(target);
+          print(`<span class="c-ok">[OK]</span> font -> <span class="c-hi">${esc(target.toUpperCase())}</span> (vt323 | mono)`);
+          return;
+        }
+        if (cmd === "dos") {
+          const next = rest === "on" ? true : rest === "off" ? false : !dosMode;
+          applyDosMode(next);
+          print(`<span class="c-ok">[OK]</span> MS-DOS prompt: <span class="c-hi">${next ? "ON (C:\\SAKU-DINAS>)" : "OFF"}</span>`);
+          return;
+        }
+        if (cmd === "ver") {
+          print(`Saku-Dinas DOS Shell [Version ${esc(currentManifest ? currentManifest.version : "1.4.4")}]\n(c) Saku Dinas Ops Console — all user data stays local.`);
+          return;
+        }
+        if (cmd === "dir") {
+          await cmdReleases();
           return;
         }
         if (cmd === "help" || cmd === "?") {
@@ -1619,7 +1740,12 @@
 
     function printHelp() {
       const rows = [
+        ["menu", "menu kotak Norton Commander (klik langsung)", "menu"],
         ["status", "ringkasan versi aktif, mode, AI & rilis", "status"],
+        ["font", "ganti font retro bitmap (vt323 | mono)", "font"],
+        ["dos", "ubah prompt ala MS-DOS (C:\\SAKU-DINAS>)", "dos"],
+        ["ver", "tampilkan versi sistem", "ver"],
+        ["dir", "daftar rilis GitHub (alias DOS)", "dir"],
         ["face", "live ASCII wajah interaktif tanpa background", "face"],
         ["clock", "jam digital ASCII besar + tanggal Indonesia", "clock"],
         ["holo", "animasi 3D interaktif (donut / globe / cube)", "holo"],
@@ -2494,6 +2620,9 @@
       }
       const prefs = loadUiPrefs();
       applyTheme(prefs.theme, false);
+      applyFont(prefs.font || "mono", false);
+      applyDosMode(!!prefs.dosMode, false);
+      biosPostBeep();
       updateHeaderMode();
       await cmdStatus();
       if (prefs.dockMode === "clock") mountClock();
