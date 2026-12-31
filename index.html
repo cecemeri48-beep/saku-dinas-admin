@@ -1485,7 +1485,10 @@
     }
 
     function prefill(txt) {
-      cmdInput.value = txt;
+      const cur = cmdInput.value.trimStart();
+      if (!cur.toLowerCase().startsWith(txt.trim().toLowerCase())) {
+        cmdInput.value = txt + cur;
+      }
       cmdInput.focus();
     }
 
@@ -1736,6 +1739,10 @@
         }
         if (cmd === "tickets") {
           cmdTickets(rest);
+          return;
+        }
+        if (cmd === "setup" || cmd === "keys") {
+          openConfigModal();
           return;
         }
         if (cmd === "config") {
@@ -2160,6 +2167,7 @@
     }
 
     async function cmdPatch(complaint) {
+      complaint = String(complaint || "").trim().replace(/^patch\s+/i, "");
       const c = loadCfg();
       if (!c.ghToken) throw new Error("GITHUB_TOKEN belum diset. Jalankan: set token ghp_...");
       if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
@@ -2371,6 +2379,7 @@
     }
 
     async function cmdAi(complaint) {
+      complaint = String(complaint || "").trim().replace(/^ai\s+/i, "");
       const c = loadCfg();
       if (!c.gemKey) throw new Error("GEMINI_API_KEY belum diset. Jalankan: set key AIza...");
       if (!complaint) throw new Error("gunakan: ai <keluhan user>");
