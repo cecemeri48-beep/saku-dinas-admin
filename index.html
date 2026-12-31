@@ -52,7 +52,8 @@
     .nc-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
+      gap: 14px;
       width: 100%;
       background: transparent;
       border: 0;
@@ -66,7 +67,8 @@
       background: var(--g-hi);
       color: #030604;
     }
-    .nc-item span:first-child { font-weight: 700; }
+    .nc-item span:first-child { font-weight: 700; flex-shrink: 0; white-space: nowrap; }
+    .nc-item span:last-child { text-align: right; }
 
     * { box-sizing: border-box; }
     html, body {
@@ -777,8 +779,7 @@
         b.onclick = fn;
         box.appendChild(b);
       }
-      screen.appendChild(box);
-      screen.scrollTop = screen.scrollHeight;
+      mountSingletonPanel("tools", box);
     }
 
     function cmdMenu() {
@@ -805,8 +806,7 @@
         b.onclick = fn;
         box.appendChild(b);
       }
-      screen.appendChild(box);
-      screen.scrollTop = screen.scrollHeight;
+      mountSingletonPanel("menu", box);
     }
     function saveUiPrefs(patch) {
       const next = { ...loadUiPrefs(), ...patch };
@@ -1491,12 +1491,43 @@
       return div;
     }
 
+    function clearPanelByKey(key) {
+      screen.querySelectorAll(`[data-panel="${key}"]`).forEach(el => el.remove());
+    }
+
+    function mountSingletonPanel(key, el) {
+      clearPanelByKey(key);
+      el.setAttribute("data-panel", key);
+      screen.appendChild(el);
+      screen.scrollTop = screen.scrollHeight;
+      return el;
+    }
+
+    function startPanelBlock(key) {
+      clearPanelByKey(key);
+      const wrap = document.createElement("div");
+      wrap.setAttribute("data-panel", key);
+      screen.appendChild(wrap);
+      return wrap;
+    }
+
+    const panelCmdKeys = new Set(["menu", "nc", "tools", "help", "status", "neofetch", "releases", "dir", "faq", "tickets", "config", "ping", "check"]);
+    let lastEchoEl = null;
+    let busyCmd = false;
+
     function printPromptEcho(cmd) {
-      if (dosMode) {
-        print(`<span class="c-ok">C:\\SAKU-DINAS&gt;</span> <span class="c-cmd">${esc(cmd)}</span>`);
-      } else {
-        print(`<span class="c-ok">admin@saku-dinas</span>:<span class="c-cyan">~</span>$ <span class="c-cmd">${esc(cmd)}</span>`);
+      const firstWord = String(cmd || "").trim().split(/\s+/)[0].toLowerCase();
+      if (panelCmdKeys.has(firstWord)) {
+        screen.querySelectorAll(`[data-echo="${firstWord}"]`).forEach(el => el.remove());
       }
+      let el;
+      if (dosMode) {
+        el = print(`<span class="c-ok">C:\\SAKU-DINAS&gt;</span> <span class="c-cmd">${esc(cmd)}</span>`);
+      } else {
+        el = print(`<span class="c-ok">admin@saku-dinas</span>:<span class="c-cyan">~</span>$ <span class="c-cmd">${esc(cmd)}</span>`);
+      }
+      if (panelCmdKeys.has(firstWord)) el.setAttribute("data-echo", firstWord);
+      lastEchoEl = el;
     }
 
     function focusInput(ev) {
@@ -1619,14 +1650,25 @@
     async function runCmd(raw) {
       const line = String(raw || "").trim();
       if (!line) return;
-      cmdHistory.push(line);
-      histIdx = cmdHistory.length;
-      printPromptEcho(line);
-      triggerFaceTalk(18);
+      if (busyCmd) return;
+      busyCmd = true;
+      try {
+        cmdHistory.push(line);
+        histIdx = cmdHistory.length;
+        printPromptEcho(line);
+        triggerFaceTalk(18);
 
-      const parts = line.split(/\s+/);
-      const cmd = parts[0].toLowerCase();
-      const rest = line.slice(parts[0].length).trim();
+        const parts = line.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const rest = line.slice(parts[0].length).trim();
+
+        await _dispatchCmd(cmd, rest);
+      } finally {
+        busyCmd = false;
+      }
+    }
+
+    async function _dispatchCmd(cmd, rest) {
 
       try {
         if (cmd === "clear" || cmd === "cls") {
@@ -1856,9 +1898,14 @@
         ["wipe", "hapus semua token & API key lokal", "wipe"],
         ["clear", "bersihkan layar (shortcut Ctrl+L)", "clear"],
       ];
-      print(`<span class="c-hi">AVAILABLE COMMANDS</span> <span class="c-dim">(tap perintah untuk langsung jalan):</span>`);
+      const block = startPanelBlock("help");
+      const hdr = document.createElement("div");
+      hdr.className = "line";
+      hdr.innerHTML = `<span class="c-hi">AVAILABLE COMMANDS</span> <span class="c-dim">(tap perintah untuk langsung jalan):</span>`;
+      block.appendChild(hdr);
       rows.forEach(([label, desc, execCmd]) => {
-        const div = print("");
+        const div = document.createElement("div");
+        div.className = "line";
         if (execCmd) {
           const btn = document.createElement("button");
           btn.className = "tty-action";
@@ -1880,8 +1927,13 @@
         d.className = "c-muted";
         d.textContent = desc;
         div.appendChild(d);
+        block.appendChild(div);
       });
-      print(`<span class="c-dim">shortcuts: Tab autocomplete · ↑/↓ riwayat · Ctrl+L clear · Ctrl+K fokus input</span>`);
+      const foot = document.createElement("div");
+      foot.className = "line";
+      foot.innerHTML = `<span class="c-dim">shortcuts: Tab autocomplete · ↑/↓ riwayat · Ctrl+L clear · Ctrl+K fokus input</span>`;
+      block.appendChild(foot);
+      screen.scrollTop = screen.scrollHeight;
     }
 
     function cmdNeofetch() {
@@ -1911,7 +1963,9 @@
 
     async function cmdStatus() {
       const c = loadCfg();
+      clearPanelByKey("status");
       const el = print(`<span class="c-dim">querying ${esc(c.repo)}...</span>`);
+      el.setAttribute("data-panel", "status");
       try {
         const m = await fetchManifest();
         el.innerHTML = `<span class="c-ok">[ONLINE]</span> repo: <span class="c-hi">${esc(c.repo)}</span>
@@ -1928,7 +1982,11 @@
 
     async function cmdReleases() {
       const c = loadCfg();
-      const el = print(`<span class="c-dim">fetching github releases...</span>`);
+      const block = startPanelBlock("releases");
+      const el = document.createElement("div");
+      el.className = "line";
+      el.innerHTML = `<span class="c-dim">fetching github releases...</span>`;
+      block.appendChild(el);
       if (!currentManifest) { try { await fetchManifest(); } catch (_) {} }
       const rr = await fetch(`https://api.github.com/repos/${c.repo}/releases?per_page=20`, {
         headers: ghHeaders(c.ghToken), cache: "no-store",
@@ -1945,7 +2003,9 @@
         const sz = zip ? `${Math.round(zip.size / 1024)}KB` : "-";
         const aktif = tag === "v" + activeVer || tag === activeVer;
         const status = aktif ? `<span class="c-ok">[ACTIVE]</span>` : `<span class="c-muted">[ARCHIVE]</span>`;
-        const row = print(`${esc(tag.padEnd(10))} ${esc(tgl.padEnd(11))} ${esc(sz.padEnd(9))} ${status}`);
+        const row = document.createElement("div");
+        row.className = "line";
+        row.innerHTML = `${esc(tag.padEnd(10))} ${esc(tgl.padEnd(11))} ${esc(sz.padEnd(9))} ${status}`;
         const act = document.createElement("span");
         act.style.marginLeft = "10px";
         if (zip) {
@@ -1959,7 +2019,9 @@
           act.appendChild(rbBtn);
         }
         row.appendChild(act);
+        block.appendChild(row);
       });
+      screen.scrollTop = screen.scrollHeight;
     }
 
     async function cmdCheck() {
@@ -2490,9 +2552,14 @@
     }
 
     function cmdFaq() {
+      const block = startPanelBlock("faq");
       FAQ_ITEMS.forEach(f => {
-        print(`<span class="c-warn">[${esc(f.code)}]</span> <span class="c-muted">${esc(f.text)}</span>`);
-        const row = print("");
+        const t = document.createElement("div");
+        t.className = "line";
+        t.innerHTML = `<span class="c-warn">[${esc(f.code)}]</span> <span class="c-muted">${esc(f.text)}</span>`;
+        block.appendChild(t);
+        const row = document.createElement("div");
+        row.className = "line";
         const b1 = document.createElement("button");
         b1.className = "tty-action"; b1.textContent = "[copy]";
         b1.onclick = () => copyText(f.text, f.code + " copied");
@@ -2500,7 +2567,9 @@
         b2.className = "tty-action ok"; b2.textContent = "[send wa]";
         b2.onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(f.text), "_blank", "noopener");
         row.appendChild(b1); row.appendChild(b2);
+        block.appendChild(row);
       });
+      screen.scrollTop = screen.scrollHeight;
     }
 
     function cmdTickets(rest) {
@@ -2579,19 +2648,26 @@
 
     function cmdConfig() {
       const c = loadCfg();
-      print(`<span class="c-hi">LOCAL_CONFIG (browser storage only):</span>
+      const block = startPanelBlock("config");
+      const info = document.createElement("div");
+      info.className = "line";
+      info.innerHTML = `<span class="c-hi">LOCAL_CONFIG (browser storage only):</span>
   GITHUB_REPO    = ${esc(c.repo)}
   SOURCE_REPO    = ${esc(c.srcRepo)}
   GITHUB_TOKEN   = ${esc(mask(c.ghToken))}
   GEMINI_API_KEY = ${esc(mask(c.gemKey))}
   GEMINI_MODEL   = ${esc(c.gemModel)}
-  LOCAL_PIN      = ${c.pinHash ? "[ENABLED]" : "(unset)"}`);
-      const row = print("");
+  LOCAL_PIN      = ${c.pinHash ? "[ENABLED]" : "(unset)"}`;
+      block.appendChild(info);
+      const row = document.createElement("div");
+      row.className = "line";
       const btn = document.createElement("button");
       btn.className = "tty-action ok";
       btn.textContent = "[OPEN PASTE FORM]";
       btn.onclick = () => openConfigModal();
       row.appendChild(btn);
+      block.appendChild(row);
+      screen.scrollTop = screen.scrollHeight;
     }
 
     async function cmdSet(rest) {
