@@ -421,6 +421,35 @@
       color: var(--g-bright);
       background: rgba(34, 197, 94, 0.12);
     }
+    .qcmd.q-patch {
+      border-color: var(--g);
+      color: var(--g-bright);
+      background: rgba(34, 197, 94, 0.12);
+      font-weight: 700;
+    }
+    .qcmd.q-agent {
+      border-color: rgba(103, 232, 249, 0.55);
+      color: var(--cyan);
+      background: rgba(103, 232, 249, 0.08);
+      font-weight: 700;
+    }
+    .mob-dot {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .mob-dot i {
+      width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber);
+    }
+    .mob-dot.rw i { background: var(--g-hi); box-shadow: 0 0 6px var(--g-hi); }
+    @media (max-width: 520px) {
+      .mob-dot { display: inline-flex; }
+    }
     .suggest-bar {
       display: none;
       flex-shrink: 0;
@@ -659,6 +688,7 @@
         <div class="dots"><i class="d-r"></i><i class="d-y"></i><i class="d-g"></i></div>
         <div class="tty-title">admin@saku-dinas: ~/updates (tty0)</div>
       </div>
+      <div class="mob-dot" id="mob-dot"><i></i><span id="mob-dot-txt">RO</span></div>
       <div class="head-r">
         <span id="hdr-ver">v--</span>
         <span>|</span>
@@ -681,11 +711,11 @@
       <button class="qcmd" onclick="runCmd('menu')">menu</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
-      <button class="qcmd" onclick="prefill('patch ')">patch &lt;keluhan&gt;</button>
+      <button class="qcmd q-patch" onclick="prefill('patch ')">+ patch</button>
       <button class="qcmd" onclick="prefill('ai ')">ai &lt;keluhan&gt;</button>
       <button class="qcmd" onclick="runCmd('ping')">ping</button>
       <button class="qcmd" onclick="openConfigModal()">config</button>
-      <button class="qcmd" onclick="runCmd('agent')">Agent</button>
+      <button class="qcmd q-agent" onclick="runCmd('agent')">* Agent</button>
       <button class="qcmd" onclick="runCmd('tools')">Tools</button>
     </div>
 
@@ -776,7 +806,7 @@
         const b = document.createElement("button");
         b.className = "nc-item";
         b.innerHTML = `<span>${esc(k)}</span><span class="c-dim">${esc(d)}</span>`;
-        b.onclick = fn;
+        b.onclick = () => { clearPanelByKey("tools"); screen.querySelectorAll('[data-echo="tools"]').forEach(e => e.remove()); fn(); };
         box.appendChild(b);
       }
       mountSingletonPanel("tools", box);
@@ -803,7 +833,7 @@
         const b = document.createElement("button");
         b.className = "nc-item";
         b.innerHTML = `<span>${esc(k)}</span><span class="c-dim">${esc(d)}</span>`;
-        b.onclick = fn;
+        b.onclick = () => { clearPanelByKey("menu"); screen.querySelectorAll('[data-echo="menu"]').forEach(e => e.remove()); fn(); };
         box.appendChild(b);
       }
       mountSingletonPanel("menu", box);
@@ -1603,6 +1633,12 @@
       if (modeEl) modeEl.textContent = c.ghToken ? "rw-full" : "read-only";
       if (aiEl) aiEl.textContent = c.gemKey ? "ai:ok" : "ai:unset";
       if (verEl) verEl.textContent = currentManifest ? `v${currentManifest.version}` : "v--";
+      const mobDot = document.getElementById("mob-dot");
+      const mobTxt = document.getElementById("mob-dot-txt");
+      if (mobDot && mobTxt) {
+        mobDot.classList.toggle("rw", !!c.ghToken);
+        mobTxt.textContent = c.ghToken ? "RW" : "RO";
+      }
     }
 
     function copyText(txt, label = "copied") {
