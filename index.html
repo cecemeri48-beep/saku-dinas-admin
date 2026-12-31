@@ -679,10 +679,7 @@
       <button class="qcmd" onclick="runCmd('menu')">menu</button>
       <button class="qcmd" onclick="runCmd('help')">help</button>
       <button class="qcmd" onclick="runCmd('status')">status</button>
-      <button class="qcmd" onclick="runCmd('face')">face</button>
-      <button class="qcmd" onclick="runCmd('clock')">clock</button>
-      <button class="qcmd" onclick="runCmd('holo')">holo</button>
-      <button class="qcmd" onclick="runCmd('zen')">zen</button>
+      <button class="qcmd" onclick="runCmd('agent')">Agent</button>
       <button class="qcmd" onclick="runCmd('neofetch')">neofetch</button>
       <button class="qcmd" onclick="runCmd('releases')">releases</button>
       <button class="qcmd" onclick="runCmd('check')">check</button>
@@ -721,7 +718,7 @@
     const FACE_ASCII = "                          ........\n                   .:::---=======----::..\n               .:--==++***########***++=--:..\n            .:-=++*##%%%%%%%%%%%%%%%%%##*++=-:.\n         .:-==+*#%%%%%%%%%%%%%%%%%%%%%%%%%#*+=-:\n       .:-=+*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#+-:\n      .-=+*#%%%%%%%%%%%%@@@@@@@@@@@@@@%#*-:\n    .:-=*##+-:...     ..-=*#%%%@%%%%%%*+--:--+###+=\n   .:=+*=::::-=+*####**+++**#%%%%%%%%####%%%%##+++=-\n  .:=+*+*%%%%%#%###%%#%%%%###*#%%%%%#**##=: .   .\n .:-+*%%%%%##*+.   . :::-=*##+=+#%%%%*#%:.     *%=\n .-=*#%%%#*+:        %%*:..*%+=+*#%%%#**+#+==-=**++++:\n.:=+*%%%%%#*++*#+---*###%%###**#%%%%%%####%%%%%#%####*=\n.-=+#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%###%%%%%%%%%%#*=\n.-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%%%%#*=-\n.-=*#%%%%%%%%%%%%%%%%%%%@%%%%%%%%%%@@%%@@%%%%%%%%%%%%%*=-\n.:=+#%%%%%%%%%%%%%%%%@@@@@%%%**%%%#=-*%%%#+:*#%%%%%%%#*=-\n :-=*#%%%%%%%%%%%%%%%%%@@@%%%*=#**-   =++*+=+#%%%%%%%#+=.\n .:-=*#%%%%%%%%%%%%%%%%%%%%%%%####%%%%%%%%%%%%%%%%%%#*=-\n  .-=+*%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%#%%%%%%%#*=-:\n  .:-=*#%%%%%%%%%%%%%%%%%%%%%%%%%%%#*+++**==+*#%%%#+=-:.\n   .:-=*#%%%%%%%%%%%%%%%%%%%%%%#+=-:::.....:::::+*+=-:\n     :-=+*%%%%%%%%%%%%%%%##*-..  .:::--:---:::::-=--.\n      .:-+*#%%%%%%%%%%%%%%%%##****++++****++*+++=-:.\n        .:-=+*#%%%%%%%%%%%%%%%%%%###*++=++++++=-:.\n          .:-=++*##%%%%%%%%%%%%%%%%%%%%##*++=-:.\n            ..:--=++***###%%%%%%%###**++=--:.\n                ..::---==++++++++===--::..\n                      ....::::::....";
     const LS_UI = "sd_web_admin_ui_v1";
     const COMMANDS = [
-      "help", "menu", "nc", "status", "ver", "dir", "boot", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme", "font", "dos",
+      "help", "menu", "nc", "agent", "status", "ver", "dir", "boot", "face", "clock", "holo", "donut", "globe", "cube", "zen", "glitch", "theme", "font", "dos",
       "neofetch", "releases", "check", "ping", "notes", "rollback",
       "patch", "ai", "wa", "faq", "tickets", "config", "set", "matrix", "sound", "wipe", "clear", "lock"
     ];
@@ -773,7 +770,7 @@
         ["[F4] AI TRIAGE", "Analisa keluhan + WA", () => prefill("ai ")],
         ["[F5] PASTE KEYS", "Paste Gemini / GitHub", () => openConfigModal()],
         ["[F6] FAQ / WA", "Jawaban siap kirim", () => runCmd("faq")],
-        ["[F7] FACE / HOLO", "Live ASCII & 3D", () => runCmd("face")],
+        ["[F7] AGENT", "Animasi ASCII & 3D", () => runCmd("agent")],
         ["[F8] THEME / DOS", "Ganti warna & mode DOS", () => { runCmd("theme"); }],
         ["[F9] FONT RETRO", "Toggle VT323 / Mono", () => runCmd("font")],
       ];
@@ -869,7 +866,7 @@
       const head = document.createElement("div");
       head.className = "ascii-stage-head";
       const lbl = document.createElement("span");
-      lbl.textContent = "LIVE_ASCII // SYS_CLOCK";
+      lbl.textContent = "AGENT // CLOCK";
       const ctrls = document.createElement("span");
       ["face", "donut", "globe", "cube"].forEach(m => {
         const b = document.createElement("button");
@@ -982,7 +979,7 @@
       head.className = "ascii-stage-head";
       head.style.borderBottomColor = "rgba(34,197,94,0.25)";
       const lbl = document.createElement("span");
-      lbl.textContent = "FACE_SCAN";
+      lbl.textContent = "AGENT // FACE";
       const ctrls = document.createElement("span");
       ctrls.style.display = "inline-flex";
       ctrls.style.flexWrap = "wrap";
@@ -1189,7 +1186,7 @@
       const head = document.createElement("div");
       head.className = "ascii-stage-head";
       const lbl = document.createElement("span");
-      lbl.textContent = `HOLO://3D-${mode.toUpperCase()}  [drag untuk putar]`;
+      lbl.textContent = `AGENT // ${mode.toUpperCase()}`;
       const ctrls = document.createElement("span");
       ["face", "clock", "donut", "globe", "cube"].forEach(m => {
         const b = document.createElement("button");
@@ -1646,6 +1643,28 @@
           await cmdStatus();
           return;
         }
+        if (cmd === "agent") {
+          const sub = (rest || "").toLowerCase().trim();
+          const dock = document.getElementById("holo-dock");
+          if (sub === "off" || sub === "close" || sub === "hide") {
+            stopAllStages(); saveUiPrefs({ dockMode: "off" }); dock.innerHTML = ""; dock.classList.remove("has-stage");
+            print(`<span class="c-ok">[OK]</span> Agent closed.`);
+            return;
+          }
+          if (sub === "zen") { toggleZen(); return; }
+          if (sub === "clock") { mountClock(); return; }
+          if (["donut", "globe", "cube"].includes(sub)) { mountHolo(sub); return; }
+          if (sub === "face") { mountFace(); return; }
+          if (dock.classList.contains("has-stage") && !sub) {
+            print(`<span class="c-dim">Agent aktif. Pilihan: agent face | clock | donut | globe | cube | zen | off</span>`);
+            return;
+          }
+          const pref = loadUiPrefs().dockMode;
+          if (pref === "clock") mountClock();
+          else if (["donut", "globe", "cube"].includes(pref)) mountHolo(pref);
+          else mountFace();
+          return;
+        }
         if (cmd === "face") {
           mountFace();
           print(`<span class="c-dim">gerakkan mouse/jari di atas wajah untuk efek riak ASCII interaktif.</span>`);
@@ -1788,11 +1807,7 @@
         ["dos", "ubah prompt ala MS-DOS (C:\\SAKU-DINAS>)", "dos"],
         ["ver", "tampilkan versi sistem", "ver"],
         ["dir", "daftar rilis GitHub (alias DOS)", "dir"],
-        ["face", "live ASCII wajah interaktif tanpa background", "face"],
-        ["clock", "jam digital ASCII besar + tanggal Indonesia", "clock"],
-        ["holo", "animasi 3D interaktif (donut / globe / cube)", "holo"],
-        ["zen", "mode showcase layar penuh (ESC utk keluar)", "zen"],
-        ["glitch", "animasi dekripsi logo ASCII", "glitch"],
+        ["agent", "semua animasi ASCII (face/clock/donut/globe/cube)", "agent"],
         ["theme", "ganti warna phosphor (green|amber|cyan|red)", "theme"],
         ["neofetch", "profil sistem & telemetri live", "neofetch"],
         ["releases", "daftar semua rilis GitHub + rollback", "releases"],
