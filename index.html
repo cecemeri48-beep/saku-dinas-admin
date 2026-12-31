@@ -462,6 +462,40 @@
       letter-spacing: 0.25em;
     }
     .auth-input:focus { border-color: var(--g-hi); }
+    .cfg-row { margin-top: 10px; }
+    .cfg-label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .cfg-flex { display: flex; gap: 6px; align-items: center; }
+    .cfg-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--g-bright);
+      padding: 9px 10px;
+      font: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+    .cfg-input:focus { border-color: var(--g-hi); }
+    .paste-btn {
+      flex-shrink: 0;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid var(--g);
+      color: var(--g-hi);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 9px 10px;
+      min-height: 40px;
+      cursor: pointer;
+    }
+    .paste-btn:active { background: var(--g); color: #030604; }
 
     @media (max-width: 520px) {
       .ascii { font-size: 7.4px; }
@@ -481,6 +515,52 @@
 </head>
 <body>
   <canvas id="matrix-bg" aria-hidden="true"></canvas>
+
+  <div id="cfg-overlay" style="position:fixed;inset:0;background:rgba(3,6,4,0.92);z-index:115;display:none;align-items:center;justify-content:center;padding:16px;">
+    <div class="auth-box" style="max-width:460px;">
+      <div class="c-ok" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>&gt; CONFIG // PASTE KEYS</span>
+        <button class="tty-action warn" style="margin:0;" onclick="closeConfigModal()">[x]</button>
+      </div>
+      <div class="c-dim" style="font-size:0.74rem;margin-top:4px;">Cukup paste saja (tanpa ketik). Disimpan lokal di perangkat ini.</div>
+
+      <div class="cfg-row">
+        <label class="cfg-label" for="cfg-gem">GEMINI_API_KEY</label>
+        <div class="cfg-flex">
+          <input type="password" id="cfg-gem" class="cfg-input" placeholder="Paste key (AIza... / AQ...)" autocomplete="off" spellcheck="false">
+          <button type="button" class="paste-btn" onclick="pasteInto('cfg-gem')">[PASTE]</button>
+        </div>
+      </div>
+
+      <div class="cfg-row">
+        <label class="cfg-label" for="cfg-gh">GITHUB_TOKEN (utk patch / rollback)</label>
+        <div class="cfg-flex">
+          <input type="password" id="cfg-gh" class="cfg-input" placeholder="Paste token (ghp_... / github_pat_...)" autocomplete="off" spellcheck="false">
+          <button type="button" class="paste-btn" onclick="pasteInto('cfg-gh')">[PASTE]</button>
+        </div>
+      </div>
+
+      <div class="cfg-row">
+        <label class="cfg-label" for="cfg-model">GEMINI_MODEL</label>
+        <select id="cfg-model" class="cfg-input" style="width:100%;">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Cepat)</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash (Seimbang)</option>
+          <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Pintar)</option>
+        </select>
+      </div>
+
+      <div class="cfg-row">
+        <label class="cfg-label" for="cfg-pin">LOCAL_PIN (opsional, kosong = tidak ubah)</label>
+        <input type="password" id="cfg-pin" class="cfg-input" inputmode="numeric" placeholder="Contoh: 1234" style="width:100%;">
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="paste-btn" style="flex:1;" onclick="saveConfigModal()">[SAVE &amp; PING]</button>
+        <button type="button" class="exec-btn" style="display:inline-block;border-color:var(--line);color:var(--muted);" onclick="closeConfigModal()">[CLOSE]</button>
+      </div>
+      <div id="cfg-msg" class="c-muted" style="font-size:0.74rem;margin-top:8px;"></div>
+    </div>
+  </div>
 
   <div id="auth-overlay">
     <div class="auth-box">
@@ -534,7 +614,7 @@
       <button class="qcmd" onclick="runCmd('notes')">notes</button>
       <button class="qcmd" onclick="runCmd('faq')">faq</button>
       <button class="qcmd" onclick="runCmd('tickets')">tickets</button>
-      <button class="qcmd" onclick="runCmd('config')">config</button>
+      <button class="qcmd" onclick="openConfigModal()">config</button>
       <button class="qcmd" onclick="runCmd('theme')">theme</button>
       <button class="qcmd" onclick="runCmd('matrix')">matrix</button>
       <button class="qcmd" onclick="runCmd('sound')">sound</button>
@@ -544,7 +624,7 @@
 
     <form class="prompt-bar" onsubmit="handleSubmit(event)">
       <div class="prompt-label">admin@saku-dinas:<span>~</span>$</div>
-      <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik perintah (help)" onkeydown="handleKeys(event)">
+      <input type="text" id="cmd" class="prompt-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ketik help..." onkeydown="handleKeys(event)">
       <button type="submit" class="exec-btn">RUN</button>
     </form>
   </div>
@@ -1963,7 +2043,12 @@
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
         });
         if (r.ok) { data = await r.json(); break; }
-        lastErr = `HTTP ${r.status} (${m})`;
+        let detail = "";
+        try {
+          const ej = await r.json();
+          detail = ej && ej.error && ej.error.message ? " — " + ej.error.message.slice(0, 140) : "";
+        } catch (_) {}
+        lastErr = `HTTP ${r.status} (${m})${detail}`;
         if (![404, 429, 500, 503].includes(r.status)) break;
       }
       if (!data) throw new Error("Gemini gagal: " + lastErr);
@@ -2143,7 +2228,12 @@
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
         });
         if (r.ok) { data = await r.json(); break; }
-        lastErr = `HTTP ${r.status} (${m})`;
+        let detail = "";
+        try {
+          const ej = await r.json();
+          detail = ej && ej.error && ej.error.message ? " — " + ej.error.message.slice(0, 140) : "";
+        } catch (_) {}
+        lastErr = `HTTP ${r.status} (${m})${detail}`;
         if (![404, 429, 500, 503].includes(r.status)) break;
       }
       if (!data) throw new Error(lastErr || "no response");
@@ -2218,6 +2308,62 @@
       if (!s) return "(unset)";
       return s.length > 10 ? s.slice(0, 5) + "..." + s.slice(-3) : "****";
     }
+    function cleanSecret(val) {
+      return String(val || "").trim().replace(/^["'`]+|["'`]+$/g, "").replace(/\s+/g, "");
+    }
+
+    function openConfigModal() {
+      const c = loadCfg();
+      const ov = document.getElementById("cfg-overlay");
+      document.getElementById("cfg-gem").value = "";
+      document.getElementById("cfg-gh").value = "";
+      document.getElementById("cfg-pin").value = "";
+      document.getElementById("cfg-gem").placeholder = c.gemKey ? `Tersimpan (${mask(c.gemKey)}) — paste baru utk ganti` : "Paste key (AIza... / AQ...)";
+      document.getElementById("cfg-gh").placeholder = c.ghToken ? `Tersimpan (${mask(c.ghToken)}) — paste baru utk ganti` : "Paste token (ghp_... / github_pat_...)";
+      document.getElementById("cfg-model").value = c.gemModel || "gemini-3.5-flash-lite";
+      document.getElementById("cfg-msg").textContent = "";
+      ov.style.display = "flex";
+    }
+
+    function closeConfigModal() {
+      document.getElementById("cfg-overlay").style.display = "none";
+      cmdInput.focus();
+    }
+
+    async function pasteInto(id) {
+      const msgEl = document.getElementById("cfg-msg");
+      try {
+        const txt = await navigator.clipboard.readText();
+        const cleaned = cleanSecret(txt);
+        if (!cleaned) {
+          msgEl.innerHTML = `<span class="c-warn">[WARN]</span> clipboard kosong.`;
+          return;
+        }
+        document.getElementById(id).value = cleaned;
+        msgEl.innerHTML = `<span class="c-ok">[OK]</span> pasted (${cleaned.length} chars). Klik [SAVE &amp; PING].`;
+        beep(780, 0.03);
+      } catch (_) {
+        document.getElementById(id).focus();
+        msgEl.innerHTML = `<span class="c-warn">[INFO]</span> Tekan &amp; tahan kolom di atas lalu pilih <b>Paste</b>.`;
+      }
+    }
+
+    async function saveConfigModal() {
+      const c = loadCfg();
+      const gem = cleanSecret(document.getElementById("cfg-gem").value);
+      const gh = cleanSecret(document.getElementById("cfg-gh").value);
+      const pin = document.getElementById("cfg-pin").value.trim();
+      c.gemModel = document.getElementById("cfg-model").value;
+      if (gem) c.gemKey = gem;
+      if (gh) c.ghToken = gh;
+      if (pin) c.pinHash = await sha256Hex(pin);
+      saveCfg(c);
+      updateHeaderMode();
+      closeConfigModal();
+      print(`<span class="c-ok">[OK]</span> config saved locally (model: ${esc(c.gemModel)}).`);
+      await cmdPing();
+    }
+
     function cmdConfig() {
       const c = loadCfg();
       print(`<span class="c-hi">LOCAL_CONFIG (browser storage only):</span>
@@ -2226,15 +2372,21 @@
   GITHUB_TOKEN   = ${esc(mask(c.ghToken))}
   GEMINI_API_KEY = ${esc(mask(c.gemKey))}
   GEMINI_MODEL   = ${esc(c.gemModel)}
-  LOCAL_PIN      = ${c.pinHash ? "[ENABLED]" : "(unset)"}
-<span class="c-dim">ubah: set &lt;repo|token|key|model|pin&gt; &lt;nilai&gt;</span>`);
+  LOCAL_PIN      = ${c.pinHash ? "[ENABLED]" : "(unset)"}`);
+      const row = print("");
+      const btn = document.createElement("button");
+      btn.className = "tty-action ok";
+      btn.textContent = "[OPEN PASTE FORM]";
+      btn.onclick = () => openConfigModal();
+      row.appendChild(btn);
     }
 
     async function cmdSet(rest) {
       const sp = rest.indexOf(" ");
       if (sp === -1) throw new Error("gunakan: set <repo|token|key|model|pin> <nilai>");
       const k = rest.slice(0, sp).trim().toLowerCase();
-      const v = rest.slice(sp + 1).trim();
+      const vRaw = rest.slice(sp + 1).trim();
+      const v = (k === "token" || k === "key") ? cleanSecret(vRaw) : vRaw;
       if (!v) throw new Error("nilai kosong.");
       const c = loadCfg();
       if (k === "repo") c.repo = v;
@@ -2296,6 +2448,8 @@
 
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") {
+        const cfgOv = document.getElementById("cfg-overlay");
+        if (cfgOv && cfgOv.style.display === "flex") { closeConfigModal(); return; }
         const shell = document.querySelector(".shell");
         if (shell && shell.classList.contains("zen-overlay")) toggleZen(false);
       } else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "l") {
